@@ -1213,6 +1213,7 @@ button.schedule-event:hover{text-decoration:underline}
   font-size:var(--ui-meta-size);line-height:var(--ui-meta-leading);
 }
 .page[data-p="projects"] .project-list-table :is(thead th,.project-list-deadlines,.rowact>.btn),
+.page[data-p="projects"] :is(.project-delivery-table,.project-task-table) thead th,
 .page[data-p="projects"] .project-portfolio-metrics span{
   font-size:var(--ui-body-size);line-height:var(--ui-body-leading);
 }
@@ -1232,8 +1233,8 @@ button.schedule-event:hover{text-decoration:underline}
 #pagePrdDrawer[data-page-prd-route^="work-project"] :is(.page-prd-head h2,.page-prd-section h3){
   font-size:var(--ui-section-size);line-height:var(--ui-section-leading);
 }
-.project-delivery-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.project-delivery-nav label{font-size:var(--ui-meta-size);color:var(--ink-2)}
+.project-delivery-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.project-delivery-nav label{font-size:var(--ui-body-size);color:var(--ink-2)}
 .project-delivery-group,#project-delivery-acceptance{scroll-margin-top:calc(var(--topbar-h) + 12px)}
 .project-report-recent ul{list-style:none;margin:0;padding:0}
 .project-report-recent li{padding:8px 0}
@@ -1262,6 +1263,9 @@ button.schedule-event:hover{text-decoration:underline}
 .workbench-project-metrics .btn[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-sft);color:var(--brand-d)}
 .workbench-project-metrics b{font-variant-numeric:tabular-nums}
 </style>
+<link rel="stylesheet" href="assets/project-agent-pilot.css?v=knowledge-followups-report-groups">
+<link rel="stylesheet" href="assets/project-agent-mobile.css?v=10">
+<link rel="stylesheet" href="assets/project-agent-reference.css?v=16">
 </head>
 <body class="login-active" data-customer="general">
 <div class="login" id="login">
@@ -1356,7 +1360,7 @@ button.schedule-event:hover{text-decoration:underline}
     <section class="legacy-system-surface" hidden aria-hidden="true"></section>
 
     <section class="page show" data-p="home" data-od-id="home-decision-workspace">
-      <header class="workbench-heading"><div><div class="workbench-eyebrow"><time id="workbenchExecutiveSummary"></time></div><h2>今日工作</h2><p>关注项目进度，推进每一项关键工作。</p></div><div class="workbench-heading-tools"><button class="btn" data-act="open-customer-management-projects">管理项目</button><button class="btn pri" data-act="open-workbench-calendar" aria-label="定位本页日历">查看本周日程</button></div></header>
+      <header class="workbench-heading"><div><div class="workbench-eyebrow"><time id="workbenchExecutiveSummary"></time></div><h2>今日工作</h2></div><div class="workbench-heading-tools"><button class="btn" data-act="open-customer-management-projects">管理项目</button><button class="btn pri" data-act="open-workbench-calendar" aria-label="定位本页日历">查看本周日程</button><div id="projectAgentDesk" data-preserve-work-copy hidden></div></div></header>
       <div id="workbenchTasksPanel" class="workbench-panel" aria-label="待办与日历">
       <section class="home-workbench-task-section" id="homeWorkTaskWorkspace" aria-label="待办事项">
         <div class="home-workbench-task-head"><div><h2>待办事项</h2><p><span id="workbenchAccountNote">当前账号：蔚然 · 老板账号（原型演示）</span></p><p>时间可在详情中调整</p></div><label class="chip">任务范围 <select class="inp filter-width" id="workTaskFilter" data-work-filter onchange="renderWorkTaskCenter()"><option value="mine">我的</option><option value="team">团队</option><option value="customer">客户</option></select></label></div>
@@ -1866,7 +1870,7 @@ button.schedule-event:hover{text-decoration:underline}
     </div>
 
     <section class="page" data-p="projects" aria-label="项目管理">
-      <div class="subview show" data-subview-panel="work-projects"><header class="workbench-heading" id="projectPortfolioHeading"><div><h2>项目管理</h2><p>查看项目进度、里程碑和任务排期。</p></div><div class="workbench-heading-tools"><button class="btn pri" data-act="create-work-project">创建项目</button></div></header><div class="workspace-toolbar customer-list-tools"><label class="sr-only" for="projectSearch">搜索项目</label><input class="inp" id="projectSearch" placeholder="搜索项目或客户" oninput="renderWorkProjectList()"><input type="hidden" id="projectStatusFilter" value=""><details class="project-filter filter-width" id="projectFilterMenu"><summary class="inp dropdown-trigger" aria-label="项目筛选：全部项目"><span id="projectFilterLabel">全部项目</span></summary><div class="project-filter-options" role="group" aria-label="按关注状态筛选">
+      <div class="subview show" data-subview-panel="work-projects"><header class="workbench-heading" id="projectPortfolioHeading"><div><h2>项目管理</h2></div><div class="workbench-heading-tools"><button class="btn" type="button" data-act="open-page-prd" data-page-prd-route="project-agent-technology" aria-controls="pagePrdDrawer" aria-expanded="false">技术选型方案</button><button class="btn pri" data-act="create-work-project">创建项目</button></div></header><div class="workspace-toolbar customer-list-tools"><label class="sr-only" for="projectSearch">搜索项目</label><input class="inp" id="projectSearch" placeholder="搜索项目或客户" oninput="renderWorkProjectList()"><input type="hidden" id="projectStatusFilter" value=""><details class="project-filter filter-width" id="projectFilterMenu"><summary class="inp dropdown-trigger" aria-label="项目筛选：全部项目"><span id="projectFilterLabel">全部项目</span></summary><div class="project-filter-options" role="group" aria-label="按关注状态筛选">
         <button type="button" data-project-filter-value="" aria-pressed="true">全部项目</button>
         <button type="button" data-project-filter-value="attention" aria-pressed="false">需要关注</button>
         <button type="button" data-project-filter-value="handoff" aria-pressed="false">待接手</button>
@@ -2216,13 +2220,19 @@ button.schedule-event:hover{text-decoration:underline}
 <button class="page-prd-trigger" id="pagePrdTrigger" type="button" data-act="open-page-prd" aria-controls="pagePrdDrawer" aria-expanded="false" hidden><span>页面</span><b>PRD</b></button>
 <div class="page-prd-mask" id="pagePrdMask" data-act="close-page-prd"></div>
 <aside class="page-prd-drawer" id="pagePrdDrawer" role="dialog" aria-modal="true" aria-labelledby="pagePrdTitle" aria-hidden="true">
-  <header class="page-prd-head"><div><span class="eyebrow">产品需求文档</span><h2 id="pagePrdTitle">页面 PRD</h2></div><button class="btn sm" type="button" data-act="close-page-prd" aria-label="关闭页面 PRD">关闭</button></header>
+  <header class="page-prd-head"><div><span class="eyebrow" id="pagePrdEyebrow">产品需求文档</span><h2 id="pagePrdTitle">页面 PRD</h2></div><button class="btn sm" type="button" data-act="close-page-prd" aria-label="关闭页面 PRD">关闭</button></header>
   <div class="page-prd-body" id="pagePrdBody"></div>
-  <footer class="page-prd-foot"><span id="pagePrdContext">AI 获客 · 当前页面</span><button class="btn" type="button" data-act="close-page-prd">关闭 PRD</button></footer>
+  <footer class="page-prd-foot"><span id="pagePrdContext">AI 获客 · 当前页面</span><button class="btn" id="pagePrdFooterClose" type="button" data-act="close-page-prd">关闭 PRD</button></footer>
 </aside>
 <div class="ovl" id="ovl"><div class="spin"></div><div class="ot" id="ovlTxt">处理中…</div></div>
 
 <script src="assets/office-workflow-demo.js"></script>
+<section id="projectAgentMobile" data-preserve-work-copy hidden></section>
+<dialog id="projectAgentDrawer" data-preserve-work-copy aria-labelledby="projectAgentDrawerTitle"></dialog>
+<dialog id="projectAgentAttachment" data-preserve-work-copy aria-labelledby="projectAgentAttachmentTitle"></dialog>
+<script src="assets/project-agent-pilot.js?v=mobile-project-management"></script>
+<script src="assets/pilot-project-task-detail.js?v=12"></script>
+<script src="assets/project-agent-pilot-view.js?v=shared-employee-workbench"></script>
 <script src="assets/project-reports-demo.js"></script>
 <script src="assets/project-materials-demo.js"></script>
 <script src="assets/project-flow-demo.js"></script>
@@ -2289,7 +2299,10 @@ function compactCoreCopyText(value){
 }
 function compactPrototypeCopy(root=document){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
-  while((node=walker.nextNode())){const next=compactCoreCopyText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}
+  while((node=walker.nextNode())){
+    if(node.parentElement?.closest('[data-preserve-work-copy]'))continue;
+    const next=compactCoreCopyText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;
+  }
 }
 let coreCopyScheduled=false;
 const coreCopyObserver=new MutationObserver(()=>{if(coreCopyScheduled)return;coreCopyScheduled=true;queueMicrotask(()=>{coreCopyScheduled=false;compactPrototypeCopy(document);});});
@@ -2479,6 +2492,7 @@ function restoreWorkTaskSchedule(task){
   }catch{}
 }
 function rescheduleWorkTask(taskId,date,time){
+  if(taskId.startsWith('pilot-task:'))return window.projectAgentPilotView.moveDeadline(taskId.slice('pilot-task:'.length),date);
   const task=WORK_HUB_TASKS.find(item=>item.id===taskId);
   if(!task||!canEditWorkTaskSchedule(task)){toast('当前账号无权调整此待办时间','warn');return null;}
   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
@@ -2569,13 +2583,26 @@ function openMilestonePreparation(task){
 }
 function workTaskPrimaryAction(task){if(task.acceptanceIndex!==undefined&&task.status!=='ready')return {action:'open-work-task-detail',label:'提交整改结果'};if(task.milestoneIndex!==undefined)return {action:'open-work-task-detail',label:task.status==='ready'?'查看确认记录':'确认里程碑'};if(linkedMilestonePreparation(task))return {action:'open-work-task-detail',label:task.status==='ready'?'查看整理结果':'记录整理结果'};if(task.sourceProjectItemId&&task.status!=='ready')return {action:'complete-project-item-task',label:task.kind==='decision'?'记录结论':task.kind==='change'?'完成评估':'完成处理'};if(task.status==='pending')return {action:'confirm-work-task',label:'查看并确认'};if(task.status==='confirmed')return {action:'run-work-agent-task',label:'开始执行'};if(task.status==='running')return {action:'open-work-task-detail',label:'查看进度'};if(task.status==='failed')return {action:'open-work-task-detail',label:'查看原因'};if(task.status==='ready'&&task.deliverableType)return {action:'open-work-task-deliverable',label:'查看交付物'};return {action:'open-work-task-detail',label:'查看详情'};}
 function selectWorkTasks(tasks,{accountId,scope='mine',status='',customerId=null,projectId=null}={}){const priority={failed:0,pending:1,confirmed:2,running:3,ready:4};return tasks.filter(task=>(!projectId||task.projectId===projectId)&&(scope==='mine'?task.ownerAccountId===accountId:scope==='customer'?customerId?task.customerId===customerId:Boolean(task.customerId):scope==='project'?Boolean(projectId)&&task.projectId===projectId:true)&&(!status||task.status===status)).slice().sort((a,b)=>(priority[a.status]??5)-(priority[b.status]??5)||((a.scheduledDate||'9999')+'T'+(a.scheduledTime||'23:59')).localeCompare((b.scheduledDate||'9999')+'T'+(b.scheduledTime||'23:59')));}
-function canScheduleWorkTask(task){return !task.reportRoute&&!task.progressTask&&!task.officeCorrection;}
+function canScheduleWorkTask(task){return (!task.pilotType||task.pilotType==='task')&&!task.reportRoute&&!task.progressTask&&!task.officeCorrection;}
 function canEditWorkTaskSchedule(task){
+  if(task.pilotType)return Boolean(task.canEdit);
   if(!canScheduleWorkTask(task)||task.status==='ready'||!canCurrentAccountSeeWorkItem(task))return false;
   const project=WORK_HUB_PROJECTS.find(item=>item.id===task.projectId);
   return task.ownerAccountId===getCurrentWorkAccount().id||canManageProjectLifecycle(project);
 }
 function renderWorkTaskCard(task){
+  if(task.pilotType){
+    const project=WORK_HUB_PROJECTS.find(item=>item.id===task.projectId);
+    const action=task.pilotType==='blocker'?'desk-blocker':'desk-task';
+    const attrs=task.pilotType==='brief'? `data-act="open-work-project" data-project-id="${safeText(task.projectId)}" data-tab="reports"`
+      : `data-pa="${action}" data-ref="${safeText(task.pilotRef)}"`;
+    const context=[project?.name,task.source,window.projectProgressDemo.accountName(task.ownerAccountId)].filter(Boolean).join(' · ');
+    return `<article class="work-task-card" data-task-id="${safeText(task.id)}" data-pa-work-item${workTaskDragAttributes(task)}>
+      <div class="work-task-card-top"><div class="work-task-card-copy"><button type="button" class="work-task-title" ${attrs}><b>${safeText(task.title)}</b></button><small>${safeText(context)}</small></div>
+      <span class="bdg ${task.pilotType==='blocker'&&task.status!=='ready'?'warn':workTaskStatusClass(task.status)}">${safeText(task.label)}</span></div>
+      <div class="work-task-card-bottom"><span class="work-task-due">${task.dueAt?'截止 '+safeText(task.dueAt):''}</span><div class="work-task-actions"><button class="btn sm ${task.status==='pending'?'pri':''}" ${attrs}>${safeText(task.action)}</button></div></div>
+    </article>`;
+  }
   if(task.officeCorrection)return `<article class="work-task-card"><div class="work-task-card-top"><div class="work-task-card-copy"><b>${safeText(task.title)}</b><small>原审批单 ${safeText(task.officeCorrection)}</small></div><button class="btn sm" data-act="oa-correction" data-project-id="${safeText(task.projectId)}" data-ref="${safeText(task.officeCorrection)}">补正并重提</button></div></article>`;
   if(task.progressTask){
     const project=WORK_HUB_PROJECTS.find(item=>item.id===task.projectId);
@@ -2616,6 +2643,7 @@ function renderWorkTaskCalendar(tasks,{compact=false}={}){
   return '<div class="work-calendar-agenda '+(compact?'is-compact':'')+'">'+(!weekTasks.length?'<p class="agenda-empty-note">这一周暂无日程，可切换周查看其他安排。</p>':'')+groups+'</div>'+(outside?'<p class="agenda-outside-note">'+outside+' 项待办不在所选周，完整任务见待办列表。</p>':'');
 }
 function workTaskCalendarAction(task){
+  if(task.pilotType)return `data-pa="${task.pilotType==='blocker'?'desk-blocker':'desk-task'}" data-ref="${safeText(task.pilotRef)}"`;
   if(task.reportRoute)return `data-act="pf-open" data-project-id="${safeText(task.projectId)}" data-tab="${safeText(task.reportRoute)}"`;
   return `data-act="${canEditWorkTaskSchedule(task)?'schedule-work-task':'open-work-task-detail'}"`;
 }
@@ -2774,10 +2802,11 @@ function renderSignedInWorkAccount(){
 }
 function setWorkHubAccount(id){workHubState.currentAccountId=id;renderSignedInWorkAccount();workHubState.projectProgressFilter='all';workHubState.taskContextProjectId=null;workHubState.selectedProjectId=null;workHubState.taskFilter='mine';workHubState.taskStatus='';if($('#workTaskStatusFilter'))$('#workTaskStatusFilter').value='';document.querySelectorAll('[data-work-account]').forEach(x=>x.value=id);const filter=$('#workTaskFilter');if(filter)filter.value='mine';if(document.querySelector('.page[data-p="projects"].show')){if(document.querySelector('#mask.show'))closeModal();}renderChannelWorkspace();renderWorkHomeSummaries();renderWorkHub();renderWorkProjectList();}
 function workbenchTaskPriority(task,today){
+  if(task.pilotType==='blocker'&&task.status==='pending')return -1;
   if(!['pending','confirmed','running'].includes(task.status))return 1;
   return ['approval','decision','issue','risk'].includes(task.kind)||(task.scheduledDate&&task.scheduledDate<=today)?0:1;
 }
-function renderWorkTaskCenter(){const h=document.querySelector('#workTaskCenter');if(!h)return;WORK_HUB_TASKS.filter(canCurrentAccountSeeWorkItem).forEach(restoreWorkTaskSchedule);WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject).forEach(syncProjectMilestoneTasks);renderWorkProjectProgress();const a=getCurrentWorkAccount(),f=document.querySelector('#workTaskFilter')?.value||'mine',status=document.querySelector('#workTaskStatusFilter')?.value||'';workHubState.taskFilter=f;workHubState.taskStatus=status;const note=document.querySelector('#workbenchAccountNote');if(note)note.textContent='当前账号：'+a.name+' · '+a.roleLabel;const projectContext=document.querySelector('#workTaskProjectContext'),contextProject=WORK_HUB_PROJECTS.find(project=>project.id===workHubState.taskContextProjectId);if(projectContext){$('#workTaskProjectToolbar').hidden=!contextProject;projectContext.innerHTML=contextProject?'<span class="bdg mut">项目：'+safeText(contextProject.name)+'</span> <button class="btn sm gho" data-act="clear-work-project-context">清除项目筛选</button>':'';}const today=getWorkCalendarDays().find(day=>day.isToday).date;const scopeTasks=selectWorkTasks([...WORK_HUB_TASKS.filter(t=>canCurrentAccountSeeWorkItem(t)),...window.projectFlowDemo.tasks(),...window.projectProgressDemo.tasks(),...window.officeWorkflowDemo.correctionTasks()],{accountId:a.id,scope:f,projectId:workHubState.taskContextProjectId});
+function renderWorkTaskCenter(){const h=document.querySelector('#workTaskCenter');if(!h)return;WORK_HUB_TASKS.filter(canCurrentAccountSeeWorkItem).forEach(restoreWorkTaskSchedule);WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject).forEach(syncProjectMilestoneTasks);renderWorkProjectProgress();const a=getCurrentWorkAccount(),f=document.querySelector('#workTaskFilter')?.value||'mine',status=document.querySelector('#workTaskStatusFilter')?.value||'';workHubState.taskFilter=f;workHubState.taskStatus=status;const note=document.querySelector('#workbenchAccountNote');if(note)note.textContent='当前账号：'+a.name+' · '+a.roleLabel;const projectContext=document.querySelector('#workTaskProjectContext'),contextProject=WORK_HUB_PROJECTS.find(project=>project.id===workHubState.taskContextProjectId);if(projectContext){$('#workTaskProjectToolbar').hidden=!contextProject;projectContext.innerHTML=contextProject?'<span class="bdg mut">项目：'+safeText(contextProject.name)+'</span> <button class="btn sm gho" data-act="clear-work-project-context">清除项目筛选</button>':'';}const today=getWorkCalendarDays().find(day=>day.isToday).date;const scopeTasks=selectWorkTasks([...WORK_HUB_TASKS.filter(t=>canCurrentAccountSeeWorkItem(t)),...window.projectFlowDemo.tasks(),...window.projectProgressDemo.tasks(),...window.officeWorkflowDemo.correctionTasks(),...window.projectAgentPilotView.workItems(window.projectAgentPilotView.read(),a.id)],{accountId:a.id,scope:f,projectId:workHubState.taskContextProjectId});
   const executiveOrder=new Map((f==='mine'?selectWorkExecutiveActions(scopeTasks,{accountId:a.id}):[]).map((task,index)=>[task,index]));
   const visible=scopeTasks.filter(task=>!status||task.status===status).sort((first,second)=>
     (executiveOrder.get(first)??executiveOrder.size)-(executiveOrder.get(second)??executiveOrder.size)||workbenchTaskPriority(first,today)-workbenchTaskPriority(second,today));
@@ -3035,7 +3064,7 @@ function go(v){
   setNavigationHeading(parent);
   if(defaultSecondary)setContentHeading(v,defaultSecondary);
   if(v==='projects'&&!projectDetail){workHubState.projectDetailOrigin=null;returnToWorkProjectList();}
-  if(v==='home')renderWorkTaskCenter();
+  if(v==='home'){renderWorkTaskCenter();window.projectAgentPilotView.desktopEntry();}
   if(v==='channel-settings')renderChannelWorkspace();
   if(v==='members'&&typeof renderOrganizationMapping==='function')renderOrganizationMapping();
   if(v==='create')showCreate('list');
@@ -3528,6 +3557,8 @@ function officeConnectionPanel(provider){
       <h4>数据读取检查</h4>
       <div class="project-row"><div><b>组织架构</b><small>在${channel.name}后台授权需要同步的部门和成员。</small></div><span class="bdg mut">${checkStatus}</span></div>
       <div class="project-row"><div><b>日报</b><small>按关联应用提供的日报接口授权，实际可读范围由该接口确定。</small></div><span class="bdg mut">${checkStatus}</span></div>
+      <div class="project-row"><div><b>审批</b><small>核对应用对项目相关审批记录的读取范围。</small></div><span class="bdg mut">${checkStatus}</span></div>
+      <div class="project-row"><div><b>会议记录</b><small>按已授权范围读取会议纪要及行动项。</small></div><span class="bdg mut">${checkStatus}</span></div>
     </section>
     <div class="rowact"><button type="button" class="btn" data-act="oa-validate-config">检查配置</button><button type="button" class="btn pri" data-act="oa-save-config">保存应用关联</button><a class="btn sm gho" href="${platform.docs}" target="_blank" rel="noopener noreferrer">接入文档</a></div>
     <p class="mini" id="officeConnectionResult" role="status"></p>
@@ -3545,7 +3576,7 @@ function handleOfficeConnection(action){
     localStorage.setItem(officeConnectionKey(provider),JSON.stringify(values));
     renderChannelWorkspace();
     $('#officeConnectionResult').textContent='演示配置已保存。真实接口联调尚未执行。';
-  }else result.textContent='应用标识已填写。组织架构和日报需要分别联调验证。';
+  }else result.textContent='应用标识已填写，四项数据读取权限待联调检查。';
 }
 
 function renderChannelWorkspace(){
@@ -3741,6 +3772,7 @@ function activateKnowledgeWorkspace(later){
 }
 function reviewState(state){
   const login=$('#login');if(login)login.style.display='none';document.body.classList.remove('login-active');const requestedValue=state||'kb-overview',value=normalizeSystemRoute(requestedValue);
+  if(['project-agent-mobile','project-agent-supervisor'].includes(value)){window.projectAgentPilotView.mountMobile(value==='project-agent-supervisor');return;}
   if(value.startsWith('kb-onboarding-')){const rest=value.replace('kb-onboarding-',''),parts=rest.split('-'),step=parts[0],kind=parts[1]||'sales';go('kb');showKbTab('cognition');renderKbBlueprint(kind);showKnowledgeOnboardingStep(step);$('#diagnosisOnboardingModal')?.classList.add('show');return;}
   if(value==='project-flow'||value==='work-projects'){go(value);return;}
   if(titles[value]&&value!=='kb'){go(requestedValue);return;}
@@ -3956,36 +3988,68 @@ const projectManagementGoals=[
   ["结项与企业大脑沉淀", "确认复盘后归档项目。把有来源和权限的项目动态、决策、交付及验收记录沉淀到企业大脑；复盘先形成知识候选，经审核后再作为正式知识复用。"],
   ["当前原型范围", "本地原型覆盖任务派发、模拟日报、阶段确认与交接及人工验收。真实数据采集、外部通知送达和服务端权限仍待联调。"]
 ];
+const projectAgentTrialPlan=[
+  ['一期选型','产品端负责业务流程和客户权限，后台通过项目服务复用 OpenProject 社区版。LangGraph 编排需要员工确认的日报和会议行动项。'],
+  ['客户交付','客户使用产品账号查看项目、日报和工时。项目服务持有后台凭据，正式环境将按企业、项目和用户身份鉴权。'],
+  ['本地实测','已验证项目分派、卡点交接、会议行动项、多项目日报和本机 Codex 日报及确认工时的真实写入。产品内可回读已提交日报，并已验证甘特图和日历改期读取同一排期。'],
+  ['交付待验','企业登录与项目权限、线上模型、员工端采集覆盖、依赖自动排期及完整阶段审批仍需验收。']
+];
+PAGE_PRD_CONTENT['project-agent-technology']={
+  label:'技术选型方案',version:'一期',
+  selection:[
+    ['一期推荐',[
+      ['架构','AI获客 移动端和 PC → AI获客 项目服务 → OpenProject 社区版。LangGraph 负责识别、确认与回写流程。'],
+      ['客户账号','客户使用 AI获客 自己的账号。OpenProject 在后台运行，已提交日报可以在产品内直接查看。']
+    ]],
+    ['两种方案对比',[
+      ['复用 OpenProject','复用项目、任务、状态、依赖、排期和工时接口，一期交付更快。需要运维独立服务，维护员工和项目映射，并适配原生状态与权限规则。'],
+      ['完全自研','企业权限、流程状态和工时口径可统一建模，客户差异更易配置。任务依赖、并发改期、工时更正、审计和迁移由团队长期维护。']
+    ]],
+    ['职责边界',[
+      ['AI获客','企业登录、项目权限、Codex 归属、日报和会议纪要、员工确认工时、审批、交接依据和立项排期快照。'],
+      ['OpenProject','项目、工作包、负责人、状态、依赖、当前排期和原生工时。产品服务通过 API 读写同一份任务。']
+    ]],
+    ['验证进度',[
+      ['本地实测','项目创建、分派、卡点处理与交接，会议转写及行动项回写，跨项目日报，本机 Codex 使用记录生成日报和工时，产品内回读。甘特图和日历读取同一任务，改期后手机端回读并保留原定排期。'],
+      ['正式交付待验','产品登录及企业和项目隔离、团队采集与线上模型、依赖自动排期、完整阶段审批与交付物。']
+    ]],
+    ['何时考虑自研',[
+      ['评估条件','真实客户持续遇到状态、权限或工时规则无法通过 API 稳定实现时，再评估迁移。应用继续通过项目服务访问任务，便于替换底层。']
+    ]]
+  ]
+};
 Object.assign(PAGE_PRD_CONTENT['work-projects'],{
-  version:'v1.8',updatedAt:'2026-11-26',
+  version:'v1.9',updatedAt:'2026-11-27',
   productGoals:projectManagementGoals,
+  pilotPlan:projectAgentTrialPlan,
   rules:[...PAGE_PRD_CONTENT['work-projects'].rules,'列表、甘特图和月历共用项目权限及筛选；授权用户可在独立排期入口维护日期','汇报按员工、直属主管、部门负责人和分管领导逐级可见；来源须再次鉴权','领导待决策及批准、调整、退回入口优先呈现，跟进反馈保留在下方','阶段交付物保留状态、版本与来源，必需成果验收通过后方可完成项目；PC 点击状态统计筛选，点击可见项目恢复全部'],
-  boundary:'本地原型演示分条归类、待确认及自动汇总，保留已有决策案例。真实企微同步需联调。',
+  boundary:'演示流程与本地真实试点均可查看。OpenProject、会议行动项和 Codex 日报已在本地试点联通。企业权限、线上模型及外部渠道仍待验收。',
   flows:['售前 → 合同 → 项目启动 → 产品设计 → 开发与联调 → 测试与上线准备 → 上线 → 验收与移交 → 复盘归档','企微接口同步员工日报 → 按工作事项拆分 → 逐条匹配项目和任务 → 归属不明的条目待确认 → 按项目自动汇总并保留原文','原流程驳回 → 保留原因与原单 → 发起人补正待办 → 新单重提'],
   acceptance:[...PAGE_PRD_CONTENT['work-projects'].acceptance,'同一主案例可以核对两名员工、部门上报和领导决策','三渠道模拟日报可追溯，驳回与补正单保留关联','校验甘特图、日历排期与验收归档门槛','手机端六个页签两行可达']
 });
 PAGE_PRD_CONTENT['channel-settings']={
-  label:'渠道设置',status:'配置原型',version:'v1.6',route:'channel-settings',updatedAt:'2026-11-25',
+  label:'渠道设置',status:'配置原型',version:'v1.7',route:'channel-settings',updatedAt:'2026-11-27',
   overview:[['页面目标','配置三渠道的组织、日报、审批与其他经授权记录如何进入企业大脑和项目'],['配置权限','系统管理员']],
-  rules:['员工继续在原渠道提交日报；三渠道只配置应用关联，数据由各应用接口及授权范围决定','关联后分别验证组织架构和日报的读取权限，原型保持待联调'],
+  rules:['员工继续在原渠道提交日报；三渠道只配置应用关联，数据由各应用接口及授权范围决定','关联后分别验证组织架构、日报、审批和会议记录的读取权限，原型保持待联调'],
   sources:[['企业微信','企业 ID、应用 AgentId','读取关联应用有权限提供的数据'],['飞书','自建应用 App ID','读取关联应用有权限提供的数据'],['钉钉','企业 CorpId、应用 AppKey','读取关联应用有权限提供的数据']],
-  fields:[['应用标识','按平台填写','必填','凭证由正式服务端配置'],['读取检查','组织架构、日报','仅展示','两项独立验证']],
+  fields:[['应用标识','按平台填写','必填','凭证由正式服务端配置'],['读取检查','组织架构、日报、审批、会议记录','仅展示','逐项核对授权']],
   actions:[['检查配置','管理员','显示缺少的字段','仅检查原型字段'],['保存应用关联','字段齐全','保存当前租户对应平台配置','凭证由服务端配置']],
   boundary:'原型只演示配置，实际应用授权、密钥、事件订阅和同步日志由正式联调验证。',
-  flows:['选择平台 → 填应用标识 → 保存应用关联 → 分别验证组织架构与日报'],
+  flows:['选择平台 → 填应用标识 → 保存应用关联 → 分别验证组织架构、日报、审批和会议记录'],
   logs:['正式系统保存配置变更及同步批次，避免记录密钥。'],
   exceptions:[['字段缺失','标记待补齐；保留已填值。'],['员工或项目归属不明','正式同步进入待确认队列。']],
-  acceptance:['三平台显示各自的应用标识和两项读取检查；本地配置保存后可恢复；普通员工无编辑入口。'],
+  acceptance:['三平台显示各自的应用标识和四项读取检查；本地配置保存后可恢复；普通员工无编辑入口。'],
   tech:['真实同步按租户、渠道和外部记录号去重。']
 };
 PAGE_PRD_CONTENT['work-project-create']={
-  label:'新建项目',status:'原型已联通',version:'v1.21',route:'work-project-create',updatedAt:'2026-11-26',
+  label:'新建项目',status:'原型已联通',version:'v1.23',route:'work-project-create',updatedAt:'2026-11-27',
+  pilotPlan:projectAgentTrialPlan,
   overview:[['页面目标','一次创建项目，明确八阶段负责人与日期，给对应员工派发工作台待办。'],['页面入口','项目管理列表的创建项目，右侧打开页面 PRD'],['操作权限','具有创建项目权限的账号']],
-  rules:['项目名称、项目负责人和八个阶段的负责人必填；目标、客户、范围与日期按需填写','阶段负责人自动加入项目；一个员工可负责多个阶段','项目创建后同步派发各阶段待办，员工可并行处理','阶段日期可独立填写，留空沿用项目对应日期；两处均留空则待排期','默认建立必需验收项，末阶段日报提交依据后由项目管理方记录验收结果'],
+  rules:['同一创建入口按账号权限打开标准八阶段或轻量项目；轻量项目保存首个任务、负责人、截止日期与交付要求后直接派发','标准模式中项目名称、项目负责人和八个阶段的负责人必填；目标、客户、范围与日期按需填写','阶段负责人自动加入项目；一个员工可负责多个阶段','项目创建后同步派发各阶段待办，员工可并行处理','阶段日期可独立填写，留空沿用项目对应日期；两处均留空则待排期','默认建立必需验收项，末阶段日报提交依据后由项目管理方记录验收结果'],
   sources:[['项目名称、目标、成果、范围、成功标准和计划日期','创建人填写的项目表单','随项目保存，空项保持待补充'],['关联客户','客户管理客户档案','保存客户 ID，可暂不关联'],['项目负责人、各阶段负责人','本租户可登录的示例成员','保存每阶段负责人的账号 ID，并加入项目成员'],['创建人、创建时间','当前会话和系统时钟','创建成功后随项目记录']],
   fields:[['项目名称','文本','必填','用户填写'],['项目负责人','租户成员','必填','成员目录'],['立项摘要与计划日期','文本、日期','选填','用户填写'],['阶段负责人和起止日期','人员、日期','负责人必填，日期选填','日期留空则继承项目对应日期']],
   actions:[['下一步','名称及负责人有效','分配阶段负责人','保留已填内容'],['创建并进入','确认页核对项目、负责人和八阶段安排','保存项目并进入概览','项目按租户、成员及现有权限可见']],
-  boundary:'本地原型保存于当前浏览器，创建后的实际组织同步需联调。',
+  boundary:'原型项目保存于当前浏览器。正式接入时，创建结果写入 OpenProject，企业大脑保存项目标识映射和立项排期快照。',
   flows:['项目信息 → 分配阶段负责人 → 确认创建 → 各阶段负责人同时收到待办'],
   logs:['记录创建账号、创建时间及成员关系。'],
   exceptions:[['未填写目标、范围等选填项','项目详情显示待补充。'],['日期倒置','开始晚于截止时拦截。'],['存储失败','留在原表单并提示。']],
@@ -3993,9 +4057,9 @@ PAGE_PRD_CONTENT['work-project-create']={
   tech:['由项目记录引用客户 ID 和组织账号 ID。']
 };
 PAGE_PRD_CONTENT['work-project-detail']={
-  ...PAGE_PRD_CONTENT['work-projects'],label:'项目详情',route:'work-project-detail',version:'v1.23',updatedAt:'2026-11-26',
-  overview:[['页面入口','项目列表或工作台 → 项目详情 → 右侧页面 PRD；标题左侧返回原入口'],['页面目标','在一个项目内查看阶段、任务、排期、汇报、审批和交付物'],['适用角色','员工、直属主管、部门负责人、分管领导'],['权限要求','租户、项目可见范围、汇报链与来源权限']],
-  rules:['新建项目同时派发各阶段任务，默认并行；上游完成后更新下游工作台待办的交接信息，原待办及进度保持','合同、测试、上线和验收确认完成须同时满足前置阶段并提供对应业务记录；日报 100% 可先保留为待确认','交接、验收和复盘结果自动更新项目状态，概览展示当前状态','项目概览优先展示实际存在的风险和阻塞，立项缺项显示待补充','新建并行项目按阶段负责人归集日报与依据；顺序交接演示中，接手人可写明缺项并退回原负责人补齐','任务与里程碑保留前置关系及确认依据；阶段排期共用项目和任务起止日期','一份日报涉及多个项目时按事项拆分。明确归属的事实自动进入项目动态和汇总；明确的结构化进度回写对应阶段。正文中的完成、阻塞、延期形成带原文的状态建议，由有权限的责任人确认后更新任务或排期。阶段完成仍须满足前置条件及业务依据，项目完成仍须通过必需成果验收。','外部审批展示原单状态及补正链；站内领导决策写入项目汇报链','汇报页无首份提交时显示尚无提交，有项目历史时显示最近三条；已交付项目可查历史汇报','末阶段依据关联到默认必需验收项和阶段交付物；管理方记录必需成果验收通过且关键事项已处理后，项目才完成','已交付项目优先展示验收与移交，隐藏确认范围和生成商务草稿入口'],
+  ...PAGE_PRD_CONTENT['work-projects'],label:'项目详情',route:'work-project-detail',version:'v1.26',updatedAt:'2026-11-27',
+  overview:[['页面入口','项目列表或工作台 → 项目详情 → 右侧页面 PRD；标题左侧返回原入口'],['页面目标','在一个项目内查看阶段、任务、排期、汇报、审批和交付物'],['适用角色','员工、直属主管、部门负责人、分管领导'],['权限要求','租户、项目可见范围、汇报链与来源权限'],['内部试点','工作台和项目详情共用任务与卡点。动态与汇报按项目和自然周归集已确认来源，主管、部门和领导依次处理。试点甘特图、日历和手机详情共用任务日期。'],['会议资料','移动端选定项目并确认发布后，原录音与纪要自动归档。PC 在阶段交付物的项目资料中查看，移动端在项目汇报或日报中查看。未发布会议仅提交人可见。']],
+  rules:['移动项目详情分为概览、任务及汇报或日报。概览逐阶段显示进展，个人任务区同步标明并行准备或等待前置状态。领导在决策表单可回看对应项目和周次的主管上报、部门建议及依据，返回后保留本轮未提交的选择和意见。','试点物料从售前或商务任务生成并供指定人员审阅，阶段交付物页查看同一版本；正式审批按渠道原单处理','新建项目同时派发各阶段任务，默认并行；上游完成后更新下游工作台待办的交接信息，原待办及进度保持','合同、测试、上线和验收确认完成须同时满足前置阶段并提供对应业务记录；日报 100% 可先保留为待确认','交接、验收和复盘结果自动更新项目状态，概览展示当前状态','项目概览优先展示实际存在的风险和阻塞，立项缺项显示待补充','新建并行项目按阶段负责人归集日报与依据；顺序交接演示中，接手人可写明缺项并退回原负责人补齐','任务与里程碑保留前置关系及确认依据；阶段排期共用项目和任务起止日期','一份日报涉及多个项目时按事项拆分。明确归属的事实自动进入项目动态和汇总；明确的结构化进度回写对应阶段。正文中的完成、阻塞、延期形成带原文的状态建议，由有权限的责任人确认后更新任务或排期。阶段完成仍须满足前置条件及业务依据，项目完成仍须通过必需成果验收。','外部审批展示原单状态及补正链；站内领导决策写入项目汇报链','汇报页无首份提交时显示尚无提交，有项目历史时显示最近三条；已交付项目可查历史汇报','末阶段依据关联到默认必需验收项和阶段交付物；管理方记录必需成果验收通过且关键事项已处理后，项目才完成','已交付项目优先展示验收与移交，隐藏确认范围和生成商务草稿入口'],
   exceptions:[
     ['EX-01 立项缺项','选填字段待补充，项目负责人补齐。'],
     ['EX-02 交接退回','接手人留原因，原负责人补齐后重提。'],
@@ -4120,7 +4184,9 @@ Object.assign(PAGE_PRD_CONTENT,{
 Object.assign(PAGE_PRD_CONTENT,{
   home:{
     ...PAGE_PRD_CONTENT['work-tasks'],
-    label:'工作台',version:'v2.4',
+    label:'工作台',version:'v2.7',updatedAt:'2026-11-27',
+    rules:[...PAGE_PRD_CONTENT['work-tasks'].rules,'试点卡点、交接、交付确认和逐级汇报共用 PC 待办列表、筛选和任务入口。工作台与项目详情打开同一条卡点或任务。','移动端优先呈现待分派、复核、接手和可推进任务。兼岗任务分开展示角色、项目全名和截止日期，从详情返回时恢复原列表位置。无效的演示账号须重新选择，模拟超期从演示操作入口触发。个人日报待确认时进入待办，提交成功后在日报页查看提交记录。','一份日报可添加多个项目，逐条编辑、更改归属并添加文件或图片，确认后按项目汇总。即时卡点进入处理队列，指定人复核后恢复下游接手。','我的日报右上角提供历史日报入口，按工作日期查询本人已提交的日报，查看各项目进展、附件及同日更正记录。跨日提交分别保留。'],
+    boundary:'试点使用当前浏览器来源的演示数据。录音计时、转写、Codex 采集和外部通知使用演示。上传的音频留在当前浏览器，可本地回听。',
     logs:['排期变更保留任务、项目、操作者及变更前后日期时间。'],
     exceptions:[['无可见任务','显示空状态并保留筛选及切周入口。'],['无可见项目','项目整体状态区显示空态。']],
     tech:['聚合读取项目、任务和会议状态。','生产环境由服务端校验租户、角色、数据范围和项目成员关系。']
@@ -4316,14 +4382,25 @@ let pagePrdTriggerBeforeOpen=null;
 function pagePrdList(items,ordered=false){const tag=ordered?'ol':'ul';return '<'+tag+' class="'+(ordered?'page-prd-ordered':'page-prd-list')+'">'+items.map(item=>'<li>'+safeText(item)+'</li>').join('')+'</'+tag+'>';}
 function pagePrdTable(headers,rows,compact=false){return '<div class="page-prd-table-wrap"><table class="page-prd-table '+(compact?'compact':'')+'"><thead><tr>'+headers.map(item=>'<th>'+safeText(item)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+safeText(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
 function pagePrdSection(title,content){return '<section class="page-prd-section"><h3>'+safeText(title)+'</h3>'+content+'</section>';}
+function pagePrdOverview(items){return '<dl class="page-prd-overview">'+items.map(([label,body])=>'<div><dt>'+safeText(label)+'</dt><dd>'+safeText(body)+'</dd></div>').join('')+'</dl>';}
 function renderPagePrd(data){
-  $('#pagePrdTitle').textContent=data.label+' · 页面 PRD';
+  const selection=Array.isArray(data.selection);
+  $('#pagePrdEyebrow').textContent=selection?'项目管理':'产品需求文档';
+  $('#pagePrdTitle').textContent=selection?data.label:data.label+' · 页面 PRD';
   $('#pagePrdContext').textContent='AI 获客 · '+data.label+' · '+data.version;
-  const overview='<dl class="page-prd-overview">'+data.overview.map(([key,value])=>'<div><dt>'+safeText(key)+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>';
+  $('#pagePrdFooterClose').textContent=selection?'关闭方案':'关闭 PRD';
+  $('#pagePrdDrawer .page-prd-head [data-act="close-page-prd"]').setAttribute('aria-label',selection?'关闭技术选型方案':'关闭页面 PRD');
+  if(selection){
+    $('#pagePrdBody').innerHTML=data.selection.map(([title,items])=>pagePrdSection(title,pagePrdOverview(items))).join('');
+    $('#pagePrdBody').scrollTop=0;
+    return;
+  }
+  const overview=pagePrdOverview(data.overview);
   const flows='<div class="page-prd-flows">'+data.flows.map(flow=>'<div class="page-prd-flow">'+flow.split('→').map((step,index)=>(index?'<i aria-hidden="true">→</i>':'')+'<b>'+safeText(step.trim())+'</b>').join('')+'</div>').join('')+'</div>';
   const meta='<div class="page-prd-meta"><span class="status">'+safeText(data.status)+'</span><span>页面键：'+safeText(data.route)+'</span><span>版本：'+safeText(data.version)+'</span><span>更新：'+safeText(data.updatedAt)+'</span></div>';
   $('#pagePrdBody').innerHTML=meta+
-    (data.productGoals?.length?pagePrdSection('项目管理目标','<dl class="page-prd-overview">'+data.productGoals.map(([label,body])=>'<div><dt>'+safeText(label)+'</dt><dd>'+safeText(body)+'</dd></div>').join('')+'</dl>'):'')+
+    (data.productGoals?.length?pagePrdSection('项目管理目标',pagePrdOverview(data.productGoals)):'')+
+    (data.pilotPlan?.length?pagePrdSection('一期选型与试点',pagePrdOverview(data.pilotPlan)):'')+
     pagePrdSection('页面概述',overview)+
     pagePrdSection('页面级业务规则',pagePrdList(data.rules))+
     (data.sources?.length?pagePrdSection('业务数据来源',pagePrdTable(['业务数据','来源','归集与使用规则'],data.sources)):'')+
@@ -4339,6 +4416,16 @@ function renderPagePrd(data){
 function syncPagePrdEntry(route){const trigger=$('#pagePrdTrigger'),data=PAGE_PRD_CONTENT[route];if(!trigger)return;trigger.hidden=!data||(route!=='work-project-detail'&&!new URLSearchParams(location.search).has('review'));if(!data){delete trigger.dataset.pagePrdRoute;trigger.removeAttribute('aria-label');return;}trigger.dataset.pagePrdRoute=route;trigger.setAttribute('aria-label','查看'+data.label+' · 页面 PRD');}
 function openPagePrd(trigger){const route=trigger?.dataset.pagePrdRoute,data=PAGE_PRD_CONTENT[route];if(!data)return;if($('#detailDrawer')?.classList.contains('show'))closeDrawer();pagePrdTriggerBeforeOpen=trigger;$('#pagePrdDrawer').dataset.pagePrdRoute=route;renderPagePrd(data);$('#pagePrdDrawer').classList.add('show');$('#pagePrdMask').classList.add('show');$('#pagePrdDrawer').setAttribute('aria-hidden','false');trigger.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';setTimeout(()=>$('#pagePrdDrawer [data-act="close-page-prd"]')?.focus(),0);}
 function closePagePrd(){const drawer=$('#pagePrdDrawer');if(!drawer?.classList.contains('show'))return;drawer.classList.remove('show');$('#pagePrdMask').classList.remove('show');drawer.setAttribute('aria-hidden','true');pagePrdTriggerBeforeOpen?.setAttribute('aria-expanded','false');document.body.style.overflow='';pagePrdTriggerBeforeOpen?.focus();pagePrdTriggerBeforeOpen=null;}
+function mountProjectCreatePrd(dialog){
+  const elements=[$('#pagePrdTrigger'),$('#pagePrdMask'),$('#pagePrdDrawer')];
+  dialog.append(...elements);
+  syncPagePrdEntry('work-project-create');
+  dialog.addEventListener('close',()=>{
+    closePagePrd();
+    for(const element of elements)dialog.before(element);
+    syncPagePrdEntry(resolvePagePrdContext($('.page.show')?.dataset.p||'projects'));
+  },{once:true});
+}
 function filterAcquisition(){const type=$('#acquisitionTypeFilter')?.value||'',status=$('#acquisitionStatusFilter')?.value||'';let visible=0;$$('[data-acquisition-row]').forEach(row=>{const show=(!type||row.dataset.type===type)&&(!status||row.dataset.status===status);row.hidden=!show;if(show)visible++;});if($('#acquisitionEmpty'))$('#acquisitionEmpty').hidden=visible!==0;}
 function clearAcquisitionFilters(){if($('#acquisitionTypeFilter'))$('#acquisitionTypeFilter').value='';if($('#acquisitionStatusFilter'))$('#acquisitionStatusFilter').value='';filterAcquisition();$('#acquisitionTypeFilter')?.focus();}
 function refreshAcquisition(){const table=$('#acquisitionTable'),loading=$('#acquisitionLoading'),error=$('#acquisitionError');if(!table||!loading)return;error&&(error.hidden=true);table.hidden=true;loading.hidden=false;setTimeout(()=>{loading.hidden=true;table.hidden=false;filterAcquisition();toast('获客任务已刷新','ok');},520);}
@@ -5199,7 +5286,7 @@ document.addEventListener('click',e=>{
     case 'cfg-burst': modal('配置对标源','<div class="field"><label>关键词（按词搜索爆款，逗号分隔）</label><input class="inp" value="服务方案, 产品套餐, 行业趋势"></div><div class="field"><label>对标账号（粘账号链接或名称，逗号分隔）</label><input class="inp" value="企业服务·老李, 行业标杆账号" placeholder="抓这些账号发布的爆款"></div><div class="field" style="margin:0"><label>平台</label><div class="chks"><span class="chk on">抖音</span><span class="chk on">小红书</span><span class="chk">视频号</span><span class="chk">快手</span></div></div>','保存',()=>{closeModal();toast('对标源已更新（关键词 + 对标账号）','ok');});break;
   }
 });
-document.addEventListener('keydown',e=>{if($('#mask')?.classList.contains('show')){if(e.key==='Escape'){e.preventDefault();closeModal();return;}if(e.key==='Tab'){const controls=[...$('#modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=controls[0],last=controls.at(-1);if(first&&e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(last&&!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if(e.key==='Escape'&&$('.rail.open')){setMobileNavigation(false);return;}if(e.key==='Escape'&&$('#licensePreviewModal')?.classList.contains('show')){closeLicensePreview();return;}const pagePrdDrawer=$('#pagePrdDrawer');if(pagePrdDrawer?.classList.contains('show')){if(e.key==='Escape'){closePagePrd();return;}if(e.key==='Tab'){const focusable=[...pagePrdDrawer.querySelectorAll('button,[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}const drawer=$('#detailDrawer');if(!drawer.classList.contains('show'))return;if(e.key==='Escape'){closeDrawer();return;}if(e.key==='Tab'){const focusable=[...drawer.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+document.addEventListener('keydown',e=>{const pagePrdDrawer=$('#pagePrdDrawer');if(pagePrdDrawer?.classList.contains('show')){if(e.key==='Escape'){e.preventDefault();closePagePrd();return;}if(e.key==='Tab'){const focusable=[...pagePrdDrawer.querySelectorAll('button,[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if($('#mask')?.classList.contains('show')){if(e.key==='Escape'){e.preventDefault();closeModal();return;}if(e.key==='Tab'){const controls=[...$('#modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=controls[0],last=controls.at(-1);if(first&&e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(last&&!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if(e.key==='Escape'&&$('.rail.open')){setMobileNavigation(false);return;}if(e.key==='Escape'&&$('#licensePreviewModal')?.classList.contains('show')){closeLicensePreview();return;}const drawer=$('#detailDrawer');if(!drawer.classList.contains('show'))return;if(e.key==='Escape'){closeDrawer();return;}if(e.key==='Tab'){const focusable=[...drawer.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 $('#acquisitionTypeFilter')?.addEventListener('change',filterAcquisition);
 $('#acquisitionStatusFilter')?.addEventListener('change',filterAcquisition);
 $('#remixCtaInput')?.addEventListener('input',e=>{const title=$('#remixCtaSceneTitle');if(title&&$('#remixCtaToggle')?.classList.contains('on'))title.textContent='CTA：'+(e.target.value.trim()||'待填写引导内容');});
@@ -5369,8 +5456,8 @@ const reviewParam=new URLSearchParams(location.search).get('review');
 let savedWorkAccountId=null;
 try{savedWorkAccountId=sessionStorage.getItem('workAccountId');}catch{}
 if(savedWorkAccountId)workHubState.currentAccountId=savedWorkAccountId;
-if(reviewParam && savedWorkAccountId)requestAnimationFrame(()=>reviewState(reviewParam));
-else if(savedWorkAccountId)requestAnimationFrame(()=>reviewState('home'));
+if(reviewParam && savedWorkAccountId && !['project-agent-mobile','project-agent-supervisor'].includes(reviewParam))requestAnimationFrame(()=>reviewState(reviewParam));
+else if(savedWorkAccountId&&!reviewParam)requestAnimationFrame(()=>reviewState('home'));
 const pptEditParam=new URLSearchParams(location.search).get('pptEdit');
 if(pptEditParam){$('#login').hidden=true;document.body.classList.remove('login-active');requestAnimationFrame(()=>openPptDetail(pptEditParam));}
 $('#pptReferenceFiles')?.addEventListener('change',event=>{pptCreationState.files=[...(event.target.files||[])].map(file=>({name:file.name,size:file.size,type:file.type||''}));const hint=$('#pptReferenceHint');if(hint)hint.textContent=pptCreationState.files.length?'已选 '+pptCreationState.files.length+' 个文件；仅作本次 PPT 的候选依据':'优先使用企业大脑，临时资料只作本次补充依据';});
@@ -5417,6 +5504,12 @@ renderGeneratedFormalKnowledge();
 renderEnterpriseBrainIntelligence();
 renderEnterpriseBrainEvolution();
 function openCreateWorkProject(){
+  if(getCurrentWorkAccount().id===window.projectAgentPilot.roles.supervisor){
+    window.projectAgentPilotView.activateDesktop();
+    window.projectAgentPilotView.openDesk('create-project');
+    mountProjectCreatePrd($('#projectAgentDrawer'));
+    return;
+  }
   if(!hasWorkHubAction('创建项目')){toast('当前账号没有创建项目权限','warn');return;}
   const account=getCurrentWorkAccount();
   const loginIds=new Set(Object.values(WORK_HUB_ACCOUNT_TEMPLATES).map(item=>item.id));
@@ -5785,10 +5878,11 @@ function submitProjectMaterialUpload(projectId){
 }
 function renderProjectMaterials(project){
   const typeFilter=workHubState.projectMaterialTypeFilter||'all',statusFilter=workHubState.projectMaterialStatusFilter||'all';
-  const rows=visibleProjectMaterials(project.id).filter(item=>(typeFilter==='all'||item.sourceType===typeFilter)&&(statusFilter==='all'||item.status===statusFilter));
+  const meetingFiles=window.projectAgentPilotView?.projectMeetingMaterials(project.id)||[];
+  const rows=[...meetingFiles,...visibleProjectMaterials(project.id)].filter(item=>(typeFilter==='all'||item.sourceType===typeFilter)&&(statusFilter==='all'||item.status===statusFilter));
   const option=(value,label,current)=>'<option value="'+value+'" '+(value===current?'selected':'')+'>'+label+'</option>';
   const toolbar='<div class="workspace-toolbar"><select class="inp" onchange="setProjectMaterialFilter(\'type\',this.value)">'+option('all','全部类型',typeFilter)+option('document','文档',typeFilter)+option('ppt','PPT',typeFilter)+option('chat','聊天记录',typeFilter)+option('meeting','会议',typeFilter)+'</select><select class="inp" onchange="setProjectMaterialFilter(\'status\',this.value)">'+option('all','全部状态',statusFilter)+option('processing','上传中',statusFilter)+option('ready','已完成',statusFilter)+option('failed','处理失败',statusFilter)+'</select></div>';
-  return toolbar+(rows.length?rows.map(material=>'<article class="project-material-row" data-material-id="'+material.id+'"><div><b>'+safeText(material.title)+'</b><small>'+safeText(({meeting:'会议',ppt:'演示文稿',document:'文档',chat:'聊天记录',image:'图片',other:'其他'})[material.sourceType]||'资料')+' · '+safeText(material.updatedAt)+'</small>'+(material.contextCandidate?'<small>项目理解候选 · '+safeText(material.contextCandidate.status)+'</small>':'')+(material.errorReason?'<small class="danger">失败原因 · '+safeText(material.errorReason)+'</small>':'')+'</div><span class="bdg">'+projectMaterialStatusLabel(material)+'</span>'+renderProjectMaterialActions(material)+'</article>').join(''):'<div class="card pad">当前筛选下暂无可见项目资料。</div>');
+  return toolbar+(rows.length?rows.map(material=>'<article class="project-material-row" data-material-id="'+safeText(material.id)+'"><div><b>'+safeText(material.title)+'</b><small>'+safeText(material.pilotMeeting?'录音与纪要':({meeting:'会议',ppt:'演示文稿',document:'文档',chat:'聊天记录',image:'图片',other:'其他'})[material.sourceType]||'资料')+' · '+safeText(material.updatedAt)+'</small>'+(material.contextCandidate?'<small>项目理解候选 · '+safeText(material.contextCandidate.status)+'</small>':'')+(material.errorReason?'<small class="danger">失败原因 · '+safeText(material.errorReason)+'</small>':'')+'</div><span class="bdg">'+(material.pilotMeeting?'已归档':projectMaterialStatusLabel(material))+'</span>'+(material.pilotMeeting?'<div class="rowact"><button class="btn sm" type="button" data-pa="desk-meeting" data-ref="'+safeText(material.sourceId)+'">查看会议资料</button></div>':renderProjectMaterialActions(material))+'</article>').join(''):'<div class="card pad">当前筛选下暂无可见项目资料。</div>');
 }
 function openProjectMaterialPermissions(materialId){const material=WORK_HUB_PROJECT_MATERIALS.find(item=>item.id===materialId),project=WORK_HUB_PROJECTS.find(item=>item.id===material?.projectId);if(!material||!project||!canCurrentAccountAccessProject(project))return;if(material.ownerAccountId!==getCurrentWorkAccount().id&&!hasWorkHubAction('设置材料权限')){toast('当前账号没有材料权限设置权限','warn');return;}const picker=(project.memberIds||[]).filter(id=>id!==material.ownerAccountId).map(id=>{const member=AI_HUOKE_MEMBERS.find(item=>item.accountId===id);return member?'<label><input type="checkbox" value="'+id+'" '+((material.selectedMemberIds||[]).includes(id)?'checked':'')+'> '+safeText(member.name)+'</label>':'';}).join('');modal('材料查看权限 · '+safeText(material.title),'<select class="inp" id="editMaterialVisibility"><option value="project" '+(material.visibility==='project'?'selected':'')+'>全项目可见</option><option value="selected_members" '+(material.visibility==='selected_members'?'selected':'')+'>指定成员</option><option value="private" '+(material.visibility==='private'?'selected':'')+'>仅自己</option></select><div id="editMaterialMembers">'+picker+'</div>','保存权限',()=>saveProjectMaterialPermissions(materialId),true);}
 function saveProjectMaterialPermissions(materialId){const material=WORK_HUB_PROJECT_MATERIALS.find(item=>item.id===materialId),project=WORK_HUB_PROJECTS.find(item=>item.id===material?.projectId);if(!material||!project||!canCurrentAccountAccessProject(project)||(material.ownerAccountId!==getCurrentWorkAccount().id&&!hasWorkHubAction('设置材料权限'))){toast('当前账号没有材料权限设置权限','warn');return;}const visibility=$('#editMaterialVisibility')?.value||material.visibility,selectedMemberIds=$$('#editMaterialMembers input:checked').map(input=>input.value);if(visibility==='selected_members'&&!selectedMemberIds.length){toast('请选择至少一名成员','warn');return;}material.visibility=visibility;material.selectedMemberIds=selectedMemberIds;closeModal();renderWorkProjectDetail();toast('材料查看范围已更新','ok');}
@@ -5846,9 +5940,10 @@ function renderProjectDeliverables(project,ctx){
   const progress=window.projectProgressDemo.summary(project);
   const {stage:current,state,index:currentIndex}=progress;
   const delivered=window.projectProgressDemo.isDelivered(project,progress);
-  const requirements={
+  const pilotProject=Boolean(project.agentPilotSchedule);
+  const requirements=pilotProject?{}:{
     '售前':[['deck','客户提案 PPT'],['quote','报价单'],['script','客户沟通话术']],
-    '合同':[['contract','已签合同']],
+    '商务':[['contract','已签合同']],
     '项目启动':[['contract','已签合同'],['scope','交付范围'],['criteria','验收约定']],
     '产品设计':[['design','评审通过的产品方案']],
     '开发与联调':[['integration','联调及提测记录']],
@@ -5856,8 +5951,11 @@ function renderProjectDeliverables(project,ctx){
     '上线':[['release','发布与运行验证记录']],
     '验收与移交':[['delivery','交付清单'],['acceptance','客户验收记录']]
   };
-  const rows=[...(ctx?window.projectMaterialsDemo.deliverables(ctx):[]),...window.projectProgressDemo.stageMaterialRows(project,state)];
-  const taskTypes={ppt:['售前','deck'],quote:['售前','quote'],contract:['合同','contract'],script:['售前','script']};
+  const pilot=window.projectAgentPilotView;
+  const rows=pilotProject?pilot.projectDeliverableRows(pilot.read(),getCurrentWorkAccount().id,project.id):
+    [...(ctx?window.projectMaterialsDemo.deliverables(ctx):[]),...window.projectProgressDemo.stageMaterialRows(project,state)];
+  rows.forEach(row=>{if(row.stage==='合同')row.stage='商务';});
+  const taskTypes={ppt:['售前','deck'],quote:['售前','quote'],contract:['商务','contract'],script:['售前','script']};
   for(const item of WORK_HUB_TASKS.filter(item=>item.projectId===project.id&&taskTypes[item.deliverableType]&&canCurrentAccountSeeWorkItem(item))){
     const [stage,key]=taskTypes[item.deliverableType];
     rows.push({stage,key,name:item.title,status:item.status==='ready'?'待确认':workTaskStatusLabel(item.status),
@@ -5874,7 +5972,7 @@ function renderProjectDeliverables(project,ctx){
   }
   const contract=state.contractHandoff;
   if(contract){
-    for(const stage of ['合同','项目启动'])rows.push({stage,key:'contract',name:'已签合同',status:'已确认',version:'签署版',source:'合同阶段确认',detail:contract.signedContract});
+    for(const stage of ['商务','项目启动'])rows.push({stage,key:'contract',name:'已签合同',status:'已确认',version:'签署版',source:'合同阶段确认',detail:contract.signedContract});
     for(const [key,name,detail] of [['scope','交付范围',contract.scope],['criteria','验收约定',contract.acceptance]]){
       rows.push({stage:'项目启动',key,name,status:'已确认',version:'签署版',source:'合同阶段确认',detail});
     }
@@ -5888,18 +5986,18 @@ function renderProjectDeliverables(project,ctx){
       if(!matched(stage,key))shown.push({name,status:stageIndex===currentIndex?'待形成':currentIndex>=0&&stageIndex>currentIndex?'待阶段启动':'缺失'});
     }
     if(!shown.length)return '';
-    return `<section class="project-delivery-group" id="${id}"><div class="project-compact-heading"><h3 tabindex="-1">${safeText(stage)}</h3>${stage===current?'<span class="bdg brd">当前阶段</span>':''}</div>
+    return `<section class="project-delivery-group" id="${id}"><div class="project-compact-heading"><h3 tabindex="-1">${safeText(stage)}</h3>${stage===(current==='合同'?'商务':current)?'<span class="bdg brd">当前阶段</span>':''}</div>
       <div class="project-task-table-scroll" role="region" tabindex="0" aria-label="${safeText(stage)}交付清单">
       <table class="project-delivery-table"><thead><tr><th scope="col">交付物</th><th scope="col">状态</th><th scope="col">版本</th><th scope="col">来源</th><th scope="col">操作</th></tr></thead><tbody>
       ${shown.map(row=>`<tr><th scope="row"><b>${cell(row.name)}</b>${row.detail?`<small>${cell(row.detail)}</small>`:''}</th><td><span class="bdg ${['可用','已确认','已验收'].includes(row.status)?'ok':['缺失','待确认','待审阅'].includes(row.status)?'warn':'mut'}">${cell(row.status)}</span></td><td>${cell(row.version)}</td><td>${cell(row.source)}</td><td><div class="mat-actions">${row.action||'—'}</div></td></tr>`).join('')}
       </tbody></table></div></section>`;
   };
-  const groups=[...new Set([delivered?'验收与移交':current,...Object.keys(requirements),...rows.map(row=>row.stage)])].map((stage,index)=>{
+  const groups=[...new Set([delivered?'验收与移交':current==='合同'?'商务':current,...Object.keys(requirements),...rows.map(row=>row.stage)])].map((stage,index)=>{
     const id='project-delivery-stage-'+index;
     return {stage,id,content:group(stage,id)};
   }).filter(item=>item.content);
-  return `<section class="project-delivery-summary" data-project-resource="outputs"><div class="project-compact-heading"><h3>阶段交付清单</h3>${!delivered&&ctx?.canLead?`<div class="mat-actions"><button class="btn sm" data-act="create-project-commercial-document" data-deliverable-type="quote">生成报价草稿</button><button class="btn sm" data-act="create-project-commercial-document" data-deliverable-type="contract">生成合同草稿</button></div>`:''}</div>
-    ${!delivered&&ctx?window.projectMaterialsDemo.render(ctx):''}
+  return `<section class="project-delivery-summary" data-project-resource="outputs"><div class="project-compact-heading"><h3>阶段交付清单</h3>${!pilotProject&&!delivered&&ctx?.canLead?`<div class="mat-actions"><button class="btn sm" data-act="create-project-commercial-document" data-deliverable-type="quote">生成报价草稿</button><button class="btn sm" data-act="create-project-commercial-document" data-deliverable-type="contract">生成合同草稿</button></div>`:''}</div>
+    ${!pilotProject&&!delivered&&ctx?window.projectMaterialsDemo.render(ctx):''}
     <div class="project-delivery-nav"><label for="projectDeliveryJump">定位交付物</label><select class="inp filter-width" id="projectDeliveryJump" data-project-delivery-jump><option value="">选择阶段</option>${groups.map(({stage,id})=>`<option value="${id}">${safeText(stage)}</option>`).join('')}<option value="project-delivery-acceptance">成果验收与结项复盘</option></select></div>
     ${groups.map(item=>item.content).join('')||'<p class="mini">暂无已记录的交付物。</p>'}</section>`;
 }
@@ -5908,7 +6006,7 @@ function renderWorkProjectDetail(){
   const project=WORK_HUB_PROJECTS.find(item=>item.id===workHubState.selectedProjectId),host=$('#workProjectList');
   if(!host)return;
   if(!project||!canCurrentAccountAccessProject(project)){workHubState.selectedProjectId=null;renderWorkProjectList();return;}
-  const owner=AI_HUOKE_MEMBERS.find(member=>member.accountId===project.ownerAccountId);
+  const ownerName=window.projectProgressDemo.accountName(project.ownerAccountId);
   const customer=WORK_HUB_CUSTOMERS.find(item=>item.id===project.customerId);
   const memberAction=hasWorkHubAction('管理项目成员')?'<button class="btn sm gho" data-act="add-work-project-member" data-project-id="'+project.id+'">添加成员</button>':'';
   const uploadAction=hasWorkHubAction('上传资料')?'<button class="btn sm gho" data-act="open-project-material-upload" data-project-id="'+project.id+'">上传资料</button>':'';
@@ -5924,17 +6022,18 @@ function renderWorkProjectDetail(){
   const recentUpdate=recentEvents.length?`<section class="project-panel project-report-recent"><h3>最近进展</h3><ul>${recentEvents.map(event=>`<li class="project-recent-entry"><b>${safeText(event.note)}</b><small><span>${[event.stage,event.source,event.actor].filter(Boolean).map(safeText).join(' · ')}</span><time>${safeText(event.at)}</time></small></li>`).join('')}</ul></section>`:'';
   const simpleWorkflow=project.stageOwners?window.projectProgressDemo.simpleWorkflow(project):'';
   const progress=window.projectProgressDemo.detail(project,`<section class="project-other-tasks" data-project-resource="tasks" aria-labelledby="project-other-tasks-title">${renderProjectTasks(project)}</section>`,lifecycle.milestones);
-  host.innerHTML=`<article><header class="workbench-heading project-detail-heading"><button type="button" class="btn sm gho project-detail-back" data-act="return-work-project-list" aria-label="返回" title="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="project-head-copy"><h2>${safeText(project.name)}</h2><p>${safeText(project.stageOwners?project.lifecycleStage:projectStatus.stage)} · 关联客户 ${safeText(customer?.name||'未关联')} · 负责人 ${safeText(owner?.name||'待指定')} · ${project.memberIds.length} 名成员</p></div><div class="project-head-actions"><details class="project-utilities"><summary class="btn sm gho">更多</summary><div class="project-utilities-menu">${memberAction}${uploadAction}${window.projectProgressDemo.exceptionActions(project)}</div></details></div></header><div class="workspace-surface project-detail-workspace">
+  host.innerHTML=`<article><header class="workbench-heading project-detail-heading"><button type="button" class="btn sm gho project-detail-back" data-act="return-work-project-list" aria-label="返回" title="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="project-head-copy"><h2>${safeText(project.name)}</h2><p>${safeText(project.stageOwners?project.lifecycleStage:projectStatus.stage)} · 关联客户 ${safeText(customer?.name||'未关联')} · 负责人 ${safeText(ownerName)} · ${project.memberIds.length} 名成员</p></div><div class="project-head-actions"><details class="project-utilities"><summary class="btn sm gho">更多</summary><div class="project-utilities-menu">${memberAction}${uploadAction}${window.projectProgressDemo.exceptionActions(project)}</div></details></div></header><div class="workspace-surface project-detail-workspace">
     <div class="project-tabs" role="tablist" aria-label="项目详情">${tabs}</div>
-    <section role="tabpanel" id="project-panel-overview" aria-labelledby="project-tab-overview" data-project-panel="overview">${renderProjectRiskNotice(project,projectStatus)}${simpleWorkflow||progress.overview}<details open class="project-resource" data-project-resource="background"><summary>立项信息与结项记录</summary>${lifecycle.overview}${lifecycle.background}</details></section>
+    <section role="tabpanel" id="project-panel-overview" aria-labelledby="project-tab-overview" data-project-panel="overview"><div id="projectAgentProject" data-preserve-work-copy data-pa-project="${safeText(project.id)}" hidden></div>${project.agentPilotSchedule?'':renderProjectRiskNotice(project,projectStatus)}${simpleWorkflow||progress.overview}<details open class="project-resource" data-project-resource="background"><summary>立项信息与结项记录</summary>${lifecycle.overview}${lifecycle.background}</details></section>
     <section role="tabpanel" id="project-panel-work-items" aria-labelledby="project-tab-work-items" data-project-panel="work-items">${simpleWorkflow||progress.workItems}</section>
     <section role="tabpanel" id="project-panel-schedule" aria-labelledby="project-tab-schedule" data-project-panel="schedule">${progress.schedule}</section>
-    <section role="tabpanel" id="project-panel-reports" aria-labelledby="project-tab-reports" data-project-panel="reports">${recentUpdate}${simpleWorkflow||'<div class="pf-content" data-flow-slot="reports"></div>'}${renderProjectReportingChain(project)}${window.projectProgressDemo.stageHistory(project)}${renderProjectMeetings(project)}</section>
-    <section role="tabpanel" id="project-panel-decisions" aria-labelledby="project-tab-decisions" data-project-panel="decisions"><div class="pf-content" data-flow-slot="decisions"></div><div class="project-tab-section">${lifecycle.items}${project.conflictId?lifecycle.blockers:''}</div><div class="pf-content" data-flow-slot="decisions" data-platform-approvals></div></section>
+    <section role="tabpanel" id="project-panel-reports" aria-labelledby="project-tab-reports" data-project-panel="reports"><div id="projectAgentReports" data-preserve-work-copy data-pa-project="${safeText(project.id)}" hidden></div>${recentUpdate}${simpleWorkflow||'<div class="pf-content" data-flow-slot="reports"></div>'}${renderProjectReportingChain(project)}${window.projectProgressDemo.stageHistory(project)}${renderProjectMeetings(project)}</section>
+    <section role="tabpanel" id="project-panel-decisions" aria-labelledby="project-tab-decisions" data-project-panel="decisions"><div id="projectAgentDecision" data-preserve-work-copy hidden></div><div class="pf-content" data-flow-slot="decisions"></div><div class="project-tab-section">${lifecycle.items}${project.conflictId?lifecycle.blockers:''}</div><div class="pf-content" data-flow-slot="decisions" data-platform-approvals></div></section>
     <section role="tabpanel" id="project-panel-stage" aria-labelledby="project-tab-stage" data-project-panel="stage"><div class="pf-content" data-flow-slot="stage"></div><div class="project-tab-section" id="project-delivery-acceptance" tabindex="-1" data-project-resource="deliverables">${lifecycle.acceptance}</div>${resource('materials','项目资料',renderProjectMaterials(project))}${resource('members','项目成员',renderProjectMembers(project))}</section></div></article>`;
   const toolbar=$('[data-subview-panel="work-projects"] > .workspace-toolbar');if(toolbar)toolbar.hidden=true;
   $('#projectPortfolioHeading').hidden=true;
   switchWorkProjectTab(workHubState.activeProjectTab||'overview');
+  window.projectAgentPilotView.renderProjectPane();
   host.querySelectorAll('details[data-project-resource]').forEach(el=>{if(resourceStates.has(el.dataset.projectResource))el.open=resourceStates.get(el.dataset.projectResource);});
 }
 const projectReportRoleLabels={employee:'员工填报',supervisor:'直属主管',department:'部门负责人',executive:'分管领导'};
@@ -6098,11 +6197,12 @@ function renderWorkProjectList(){
     </div>`;
   const table=`<div class="customer-list-table-wrap"><table class="customer-list-table project-list-table responsive-records"><thead><tr><th>项目</th><th>当前阶段</th><th>下一里程碑</th><th>当前责任人</th><th>需关注事项</th><th>操作</th></tr></thead><tbody>
     ${rows.map(({project,progress,customer})=>{
-      const {step,stage,milestone,signals,forecast,parallel}=progress;
-      const timing=step?`<small class="project-list-deadlines">原定 ${safeText(step.baseline.plan||'待排期')} · 当前 ${safeText(step.plan||'待排期')} · 预计 ${safeText(forecast||'待更新')}</small>`:'';
+      const {step,stage,milestone,signals,forecast,parallel,nextTask}=progress;
+      const planned=nextTask||step;
+      const timing=planned?`<small class="project-list-deadlines">原定 ${safeText(planned.baseline.plan||'待排期')} · 当前 ${safeText(planned.plan||'待排期')} · 预计 ${safeText((nextTask?nextTask.forecast:forecast)||'待更新')}</small>`:'';
       return `<tr><td><b>${safeText(project.name)}</b><small>${safeText(customer?.name||'未关联客户')} · 项目负责人 ${safeText(board.accountName(project.ownerAccountId))}</small></td>
         <td>${parallel?`已完成 ${parallel.done} · 进行中 ${parallel.running}<small>待处理 ${parallel.queue} · 待确认 ${parallel.waiting} · 阻塞 ${parallel.blocked}</small>`:safeText(stage)}</td><td><b>${safeText(parallel?parallel.attention[0]||'查看阶段任务':milestone||'已完成')}</b>${parallel?'':timing}</td>
-        <td>${parallel?safeText(board.accountName(project.ownerAccountId)):step?safeText(board.accountName(step.owner)):'—'}${step?.status==='handoff'?'<small>待确认接手</small>':''}</td>
+        <td>${parallel?safeText(board.accountName(project.ownerAccountId)):planned?safeText(board.accountName(planned.owner)):'—'}${planned?.status==='handoff'?'<small>待确认接手</small>':''}</td>
         <td>${signals.map(signal=>`<span class="bdg warn">${safeText(signal)}</span>`).join(' ')}${step?.reason?`<small>${safeText(step.reason)}</small>`:signals.length?'':'<span class="mini">—</span>'}</td>
         <td class="rowact"><button class="btn" data-act="open-work-project" data-project-id="${safeText(project.id)}">查看项目</button></td></tr>`;
     }).join('')||'<tr><td colspan="6"><div class="empty"><b>没有匹配的项目</b></div></td></tr>'}</tbody></table></div>`;
@@ -6123,11 +6223,13 @@ function renderWorkMeetingList(){
 restoreProjectWorkspaces();
 function renderWorkHub(){
   renderWorkTaskCenter();
+  window.projectAgentPilotView.desktopEntry();
   const customerHost=document.querySelector('#workCustomerList');
   if(customerHost)renderWorkCustomerList();
   const projectHost=document.querySelector('#workProjectList');
   if(projectHost){if(workHubState.selectedProjectId)renderWorkProjectDetail();else renderWorkProjectList();}
-  const createButtons=document.querySelectorAll('[data-act="create-work-project"]');createButtons.forEach(createButton=>{createButton.hidden=!hasWorkHubAction('创建项目');const createToolbar=createButton.closest('.workspace-toolbar');if(createToolbar)createToolbar.hidden=Boolean(workHubState.selectedProjectId);});
+  const canCreate=hasWorkHubAction('创建项目')||getCurrentWorkAccount().id===window.projectAgentPilot.roles.supervisor;
+  const createButtons=document.querySelectorAll('[data-act="create-work-project"]');createButtons.forEach(createButton=>{createButton.hidden=!canCreate;const createToolbar=createButton.closest('.workspace-toolbar');if(createToolbar)createToolbar.hidden=Boolean(workHubState.selectedProjectId);});
   renderWorkMeetingList();
 }
 function openProjectTaskList(projectId){const project=WORK_HUB_PROJECTS.find(item=>item.id===projectId);if(!project||!canCurrentAccountAccessProject(project)){toast('当前账号无权查看该项目待办','warn');return;}workHubState.selectedProjectId=projectId;workHubState.taskContextProjectId=projectId;workHubState.taskFilter='team';if($('#workTaskStatusFilter'))$('#workTaskStatusFilter').value='';go('home');const filter=$('#workTaskFilter');if(filter)filter.value='team';renderWorkTaskCenter();$('#homeWorkTaskWorkspace')?.scrollIntoView({block:'start'});}
@@ -6171,6 +6273,93 @@ function setupAdminExperience(){const knowledgePanel=$('[data-kbpanel="content"]
 setupAdminExperience();
 const meetingMinutesPanel=$('[data-kbpanel="memory"]');
 if(meetingMinutesPanel&&!meetingMinutesPanel.querySelector('[data-meeting-boundary]'))meetingMinutesPanel.insertAdjacentHTML('afterbegin','<div class="source-note" data-meeting-boundary>会议纪要只处理会议音频和视频。</div>');
+</script>
+<script>
+(() => {
+  const pilot = window.projectAgentPilot;
+  function syncPilotProjects(state) {
+    if (!state.active) return;
+    const accounts = new Set(Object.values(WORK_HUB_ACCOUNT_TEMPLATES).map(account => account.id));
+    const stageAccounts = pilot.journeySteps.filter(step => !accounts.has(step.owner));
+    if (stageAccounts.length) {
+      stageAccounts.forEach(step => {
+        const person = pilot.people[step.owner];
+        WORK_HUB_ACCOUNT_TEMPLATES[step.owner] = {
+          id: step.owner, tenantId: 'tenant-weiran', name: person.name, roleLabel: person.label,
+          projectRole: 'employee', systemRoles: ['运营编辑'],
+        };
+        $('#liAcc').add(new Option(person.name+' · '+person.label,step.owner));
+      });
+      $('#liAcc').value=getCurrentWorkAccount().id;
+      renderSignedInWorkAccount();
+    }
+    state.projects.forEach(item => {
+      let project = WORK_HUB_PROJECTS.find(entry => entry.id === item.id);
+      if (!project) {
+        project = {
+          id: item.id, name: item.name, ownerAccountId: item.owner, tenantId: 'tenant-weiran',
+          createdByAccountId: pilot.roles.supervisor, memberIds: [...item.members, pilot.roles.department],
+          reportRecipients: { supervisor: pilot.roles.supervisor, department: pilot.roles.department, executive: pilot.roles.executive },
+          createdAt: item.created, startDate: item.created, status: '执行中', lifecycleStage: '执行中',
+          goal: '在工作台跟进任务、阻塞及跨岗位交接', outcomes: '汇总已确认的任务进展及交付依据',
+          scope: '内部项目协作', successCriteria: '当前任务完成并验收',
+          commercialDocuments: [], milestones: [], items: [], acceptances: [], retrospective: null,
+        };
+        WORK_HUB_PROJECTS.unshift(project);
+      }
+      const blockers = state.blockers.filter(blocker => blocker.project === item.id && blocker.status !== 'resolved');
+      const tasks = state.tasks.filter(task => task.project === item.id).map(task => ({
+        id: task.id, title: pilot.taskRole(task) ? pilot.taskRole(task) + ' · ' + task.title : task.title,
+        stage: task.stage, taskTitle: task.title, owner: task.owner, start: task.start || item.created, plan: task.due,
+        status: blockers.some(blocker => blocker.task === task.id) ? 'blocked' : task.status,
+        baseline: { start: item.created, plan: task.baseline }, originalPlan: task.baseline, dependency: task.status === 'waiting' ? task.dependsOn || '' : '',
+        required: task.required !== false, impact: blockers.find(blocker => blocker.task === task.id)?.note || '',
+      }));
+      project.targetDate = tasks.map(task => task.plan).sort().at(-1) || '';
+      const delivered = !blockers.length && tasks.some(task => task.required) && tasks.every(task => !task.required || task.status === 'done');
+      project.lifecycleStage = project.status = delivered ? '已交付' : '执行中';
+      project.agentPilotSchedule = {
+        tasks, reason: blockers[0]?.note || '', start: tasks.map(task => task.start).filter(Boolean).sort()[0] || item.created, plan: project.targetDate,
+        owner: item.owner, status: blockers.length ? 'blocked' : delivered ? 'done' : 'active', forecast: '', evidence: '',
+        baseline: { start: item.created, plan: tasks.map(task => task.baseline.plan).sort().at(-1) || '' },
+      };
+    });
+    if ($('.page[data-p="projects"]')?.classList.contains('show')) {
+      if (workHubState.selectedProjectId) renderWorkProjectDetail(); else renderWorkProjectList();
+    }
+    if ($('.page[data-p="home"]')?.classList.contains('show')) renderWorkTaskCenter();
+  }
+  window.projectAgentPilotView.connect({
+    account: () => getCurrentWorkAccount().id,
+    existingProgress: (state, actor) => {
+      const project = WORK_HUB_PROJECTS.find(item => item.id === pilot.existingId);
+      if (!project || !pilot.canAccess(state, actor, project.id)) return null;
+      const { state: progress, signals, stage } = window.projectProgressDemo.summary(project);
+      const stages = progress.steps.map((item, index) => ({
+        name: window.projectProgressDemo.stageNames[index], status: item.status,
+      }));
+      return { id: project.id, name: project.name, owner: project.ownerAccountId, stages, unit: '阶段', total: stages.length,
+        completed: stages.filter(item => item.status === 'done').length,
+        blocked: signals.includes('有阻塞') || stages.some(item => item.status === 'blocked'),
+        status: progress.pause ? '已暂停' : stage === '待验收' ? stage : '' };
+    },
+    sync: syncPilotProjects,
+    openProject: id => openWorkProject(id, 'overview'),
+    notify: (message, tone = 'warn') => toast(message, tone),
+    loginOverlay: () => { $('#login').style.display='none'; document.body.classList.remove('login-active'); },
+  });
+  const pilotRoute = new URLSearchParams(location.search).get('review');
+  if (['project-agent-mobile', 'project-agent-supervisor'].includes(pilotRoute)) reviewState(pilotRoute);
+  if (pilotRoute === 'project-agent-pc') {
+    reviewState('home');
+    setWorkHubAccount(pilot.roles.supervisor);
+    window.projectAgentPilotView.activateDesktop();
+    if(new URLSearchParams(location.search).get('panel')==='technology'){
+      const entry=$('#projectAgentDesk [data-page-prd-route="project-agent-technology"]');
+      if(entry)openPagePrd(entry);
+    }
+  }
+})();
 </script>
 </body>
 </html>

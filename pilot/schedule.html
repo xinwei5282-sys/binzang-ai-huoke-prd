@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目排期</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef4f6; color: #182e3a; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 1080px; padding: 24px 16px 40px; margin: auto; }
+    section { background: white; border: 1px solid #d7e4e8; border-radius: 10px; margin-block: 14px; padding: 14px; }
+    h1 { margin: 12px 0; font-size: 26px; } h2 { margin: 0; font-size: 19px; }
+    .toolbar, .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .toolbar { justify-content: space-between; }
+    label { display: grid; gap: 6px; margin-block: 12px; }
+    button, input { font: inherit; min-height: 44px; border-radius: 6px; }
+    input { padding: 8px; border: 1px solid #99b2c0; width: 100%; }
+    button { padding: 7px 12px; color: #164e74; background: #edf4f8; border: 1px solid #d7e4e8; cursor: pointer; }
+    button[aria-pressed="true"], button.primary { color: white; background: #11558e; border-color: #11558e; }
+    button:disabled { opacity: .55; cursor: default; }
+    a { color: #11558e; }
+    #task-list { padding-inline-start: 20px; } #task-list li { margin-block: 8px; }
+    #task-list li button { text-align: left; }
+    #timeline { overflow: auto; }
+    .gantt { display: grid; grid-template-columns: minmax(138px, 1.5fr) repeat(14,minmax(36px,1fr)); gap: 2px; min-width: 700px; }
+    .gantt > div { padding: 4px; }
+    .dayhead { font-size: 13px; text-align: center; background: #eef4f6; }
+    .slot { background: #f2f7fa; min-height: 44px; }
+    .weekend { background: #e7eef1; }
+    .bar { z-index: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #dceafa; border-color: #b0ccdf; }
+    .bar[draggable="true"] { cursor: grab; }
+    .calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
+    .cell { min-height: 70px; min-width: 0; padding: 3px; background: #f5f9fb; }
+    .cell.outside { background: #eef2f4; color: #566c77; }
+    .cell button { display: block; width: 100%; min-height: 30px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px; font-size: 12px; }
+    dialog { width: min(420px,calc(100% - 24px)); padding: 16px; border: 1px solid #d7e4e8; border-radius: 10px; }
+    dialog::backdrop { background: #172a36aa; }
+  </style>
+  <link rel="stylesheet" href="/assets/project-agent-mobile.css?v=3">
+</head>
+<body class="pa-pilot-tool">
+<main>
+  <header class="pilot-mobile-heading">
+    <a id="back">返回项目工作台</a>
+    <h1 id="title">项目排期</h1>
+  </header>
+  <section>
+    <div class="toolbar">
+      <div class="actions" aria-label="排期视图">
+        <button id="gantt" type="button">甘特图</button>
+        <button id="calendar" type="button">日历</button>
+        <button id="list" type="button">任务列表</button>
+      </div>
+      <div class="actions">
+        <button id="prev" aria-label="上一期间">‹</button>
+        <b id="period"></b>
+        <button id="next" aria-label="下一期间">›</button>
+        <button id="refresh">刷新</button>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="timeline"></div>
+    <ul id="task-list" hidden></ul>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="form">
+    <h2 id="edit-title"></h2>
+    <p id="baseline"></p>
+    <label>开始日期 <input id="start" type="date" required></label>
+    <label>结束日期 <input id="end" type="date" required></label>
+    <p id="edit-error" role="status"></p>
+    <div class="actions"><button id="save" class="primary">保存排期</button><button id="close" type="button">关闭</button></div>
+  </form>
+</dialog>
+<script>
+  const get = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const project = Number(params.get('project'));
+  const actor = params.get('actor') || 'manager';
+  const canEdit = actor === 'manager' || actor === 'business';
+  get('back').href = '/pilot/workflow?project=' + project + '&actor=' + encodeURIComponent(actor);
+  const dayMilliseconds = 86400000;
+  const dayNumber = date => Date.parse(date) / dayMilliseconds;
+  const iso = day => new Date(day * dayMilliseconds).toISOString().slice(0,10);
+  const shift = (date,n) => iso(dayNumber(date)+n);
+  const weekday = date => (new Date(date + 'T00:00:00Z').getUTCDay()+6)%7;
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+  let selected = today, view = innerWidth < 600 ? 'list' : 'gantt', state, edit;
+  async function request(body) {
+    const response = await fetch('/pilot/api/schedule?project=' + project, body ? {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+    } : undefined);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  }
+  function control(label, task, classes = '') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = classes;
+    button.textContent = label;
+    button.title = task.name;
+    button.dataset.taskId = task.id;
+    button.onclick = () => openEditor(task);
+    return button;
+  }
+  function gantt() {
+    const root = document.createElement('div');
+    root.className = 'gantt';
+    const first = shift(selected,-weekday(selected));
+    const dates = Array.from({length:14},(_,index)=>shift(first,index));
+    get('period').textContent = first + ' 至 ' + dates.at(-1);
+    const label = document.createElement('div');
+    label.textContent = '任务';
+    root.append(label);
+    for (const date of dates) {
+      const head = document.createElement('div');
+      head.className = 'dayhead' + (weekday(date)>=5?' weekend':'');
+      head.textContent = date.slice(5);
+      root.append(head);
+    }
+    for (const [index,task] of state.tasks.entries()) {
+      const row = index+2;
+      const name = control(task.name,task);
+      name.style.gridArea = row+'/1';
+      root.append(name);
+      for (const [left,date] of dates.entries()) {
+        const slot = document.createElement('div');
+        slot.className = 'slot' + (weekday(date)>=5?' weekend':'');
+        slot.dataset.date = date;
+        slot.dataset.row = task.id;
+        slot.style.gridArea = row+'/'+(left+2);
+        slot.ondragover = event => event.preventDefault();
+        slot.ondrop = event => {
+          event.preventDefault();
+          if (event.dataTransfer.getData('text/plain') !== String(task.id) || !task.editable || !canEdit) return;
+          const length = dayNumber(task.end)-dayNumber(task.start);
+          openEditor(task,date,shift(date,length));
+        };
+        root.append(slot);
+      }
+      const left = Math.max(0,dayNumber(task.start)-dayNumber(first));
+      const right = Math.min(13,dayNumber(task.end)-dayNumber(first));
+      if (!task.start || !task.end || left > right) continue;
+      const bar = control(task.name,task,'bar');
+      bar.style.gridArea = row+'/'+(left+2)+'/'+row+'/'+(right+3);
+      bar.draggable = canEdit && task.editable;
+      if (bar.draggable) bar.ondragstart = event => event.dataTransfer.setData('text/plain',String(task.id));
+      bar.ondragover = event => event.preventDefault();
+      bar.ondrop = event => {
+        const slot = root.querySelector('[data-row="'+task.id+'"][data-date="'+dates[left]+'"]');
+        slot?.ondrop(event);
+      };
+      root.append(bar);
+    }
+    return root;
+  }
+  function calendar() {
+    const root = document.createElement('div');
+    root.className = 'calendar';
+    const month = selected.slice(0,7);
+    const first = month + '-01';
+    get('period').textContent = month;
+    const start = shift(first,-weekday(first));
+    for (const name of ['一','二','三','四','五','六','日']) {
+      const label = document.createElement('div');
+      label.className = 'dayhead'; label.textContent = '周' + name; root.append(label);
+    }
+    for (let i=0;i<42;i++) {
+      const date = shift(start,i);
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (date.slice(0,7)===month?'':' outside');
+      cell.dataset.date = date;
+      cell.textContent = String(Number(date.slice(-2)));
+      for (const task of state.tasks) {
+        if (task.start && task.end && task.start <= date && date <= task.end) cell.append(control(task.name,task));
+      }
+      root.append(cell);
+    }
+    return root;
+  }
+  function render() {
+    for (const kind of ['gantt','calendar','list']) get(kind).setAttribute('aria-pressed',String(view===kind));
+    get('prev').hidden = get('next').hidden = get('period').hidden = view==='list';
+    const host=get('timeline'), list=get('task-list');
+    host.replaceChildren(); list.replaceChildren(); list.hidden = view!=='list';
+    if (!state) return;
+    get('title').textContent = state.project.name + ' · 排期';
+    if (view === 'gantt') host.append(gantt());
+    else if (view === 'calendar') host.append(calendar());
+    else for (const task of state.tasks) {
+      const row=document.createElement('li');
+      const current=task.start&&task.end?task.start+' 至 '+task.end:'未排期';
+      row.append(control(task.name+' · '+current, task));
+      if (task.baseline) row.append(' 原定 '+task.baseline.start+' 至 '+task.baseline.end);
+      list.append(row);
+    }
+  }
+  function openEditor(task,start=task.start,end=task.end) {
+    edit = task;
+    get('edit-title').textContent=task.name;
+    get('baseline').textContent=task.baseline?'原定排期 '+task.baseline.start+' 至 '+task.baseline.end:'原定排期将在首次保存时记入';
+    get('start').value=start||'';
+    get('end').value=end||'';
+    get('edit-error').textContent='';
+    get('start').readOnly=get('end').readOnly=!canEdit||!task.editable;
+    get('save').hidden=get('start').readOnly;
+    get('editor').showModal();
+  }
+  async function refresh() {
+    get('status').textContent='正在读取项目排期…';
+    try { state=await request(); render(); get('status').textContent=canEdit?'':'只读排期'; }
+    catch(error) { get('status').textContent=error.message; }
+  }
+  ['gantt','calendar','list'].forEach(kind=>get(kind).onclick=()=>{view=kind;render();});
+  function navigate(direction) {
+    if (view==='gantt') selected=shift(selected,14*direction);
+    else {
+      const date = new Date(selected.slice(0,7)+'-01T00:00:00Z');
+      date.setUTCMonth(date.getUTCMonth()+direction);
+      selected=date.toISOString().slice(0,10);
+    }
+    render();
+  }
+  get('prev').onclick=()=>navigate(-1);
+  get('next').onclick=()=>navigate(1);
+  get('refresh').onclick=refresh;
+  get('close').onclick=()=>get('editor').close();
+  get('form').onsubmit=async event=>{
+    event.preventDefault();
+    get('save').disabled=true;
+    get('status').textContent='正在保存排期…';
+    get('edit-error').textContent='';
+    try {
+      state=await request({actor,project,task:edit.id,version:edit.version,start:get('start').value,end:get('end').value});
+      selected=state.tasks.find(task=>task.id===edit.id)?.start || get('start').value;
+      get('editor').close(); render(); get('status').textContent='排期已保存。';
+    } catch(error) {
+      get('status').textContent='排期未保存。';
+      get('edit-error').textContent=error.message;
+    } finally { get('save').disabled=false; }
+  };
+  refresh();
+</script>
+</body>
+</html>

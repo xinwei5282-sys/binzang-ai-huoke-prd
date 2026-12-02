@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目管理 · 项目工作台</title>
+  <link rel="stylesheet" href="/assets/project-agent-pilot.css?v=internal-task-detail-2">
+  <style>
+    :root {
+      --surface: oklch(.995 .002 225); --surface-2: oklch(.978 .006 225);
+      --line: oklch(.91 .009 225); --line-2: oklch(.855 .012 225);
+      --ink: oklch(.27 .022 225); --ink-2: oklch(.46 .018 220); --ink-3: oklch(.52 .014 215);
+      --brand-d: oklch(.45 .125 252); --brand-sft: oklch(.95 .025 250);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface-2); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+    #projectAgentMobile { padding-bottom: 24px; }
+    .pa-page-head { margin-top: 12px; align-items: center; }
+    .workflow-panel { padding-block: 16px; margin-top: 12px; border-top: 1px solid var(--line); }
+    h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; overflow-wrap: anywhere; }
+    label { display: grid; gap: 6px; margin-bottom: 12px; }
+    :is(input, select, textarea, button) { font: inherit; min-height: 44px; border-radius: 4px; }
+    :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-2); background: var(--surface); color: inherit; }
+    a { color: var(--brand-d); }
+    button { border: 1px solid var(--brand-d); padding: 8px 14px; background: var(--brand-d); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    .pa-back { display: inline-grid; min-height: 44px; place-items: center; text-decoration: none; }
+    .pa-topbar select { max-width: 172px; }
+    .workflow-panel [hidden] { display: none !important; }
+    .workflow-summary { margin-bottom: 18px; padding: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+    .workflow-summary p { margin: 0 0 8px; }
+    .workflow-summary .workflow-links { margin-top: 8px; }
+    .workflow-tab { margin-top: 18px; }
+    .workflow-tab > h2 { margin: 16px 0 10px; }
+    #projectAgentMobile .pa-project-tabs button { color: var(--ink-2); border-color: transparent; background: transparent; }
+    #projectAgentMobile .pa-project-tabs button[aria-current="true"] { color: var(--brand-d); }
+    .workflow-meta { display: block; margin-top: 3px; color: var(--ink-2); font-size: 14px; }
+    ul.workflow-list { margin: 0 0 16px; }
+    .workflow-list .workflow-task { display: block; width: 100%; padding: 0; min-height: 44px; border: 0;
+      background: transparent; color: var(--ink); font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+    .workflow-file { position: relative; padding: 14px; background: var(--surface-2); border: 1px dashed var(--line-2); border-radius: 8px; }
+    .workflow-file:focus-within { outline: 2px solid var(--brand-d); outline-offset: 2px; }
+    .workflow-file > input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+    .workflow-file .workflow-meta { margin: 0; overflow-wrap: anywhere; }
+    .workflow-hint { margin: -6px 0 14px; color: var(--ink-2); font-size: 14px; }
+    h1 { min-width: 0; }
+    fieldset { margin: 0 0 12px; padding: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+    .pick-task { min-height: auto; width: 18px; height: 18px; }
+    label:has(.pick-task) { display: flex; align-items: center; }
+    ul { padding: 0; list-style: none; }
+    li { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    p:empty, #project-picker[hidden] { display: none; }
+    #status, #material-status { color: var(--ink-2); }
+    .workflow-links { display: flex; gap: 12px; flex-wrap: wrap; }
+    .workflow-links a { display: inline-flex; align-items: center; min-height: 44px; }
+    @media (min-width: 760px) { #projectAgentMobile { max-width: 680px; } }
+    @media (max-width: 540px) {
+      #create-form button, #material-upload button, #material-confirm button { width: 100%; }
+    }
+  </style>
+  <link rel="stylesheet" href="/assets/project-agent-mobile.css?v=3" media="(max-width: 760px)">
+</head>
+<body>
+<div id="projectAgentMobile">
+<header class="pa-topbar">
+  <div><span class="pa-brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h11l2 2h5v11H3zM3 7V5h7l2 2"/></svg></span><span>项目工作台</span></div>
+  <select id="actor" aria-label="切换试点身份"><option value="manager">主管</option><option value="business">商务</option><option value="staff">开发员工</option><option value="qa">测试人员</option></select>
+</header>
+<main class="pa-mobile-content">
+  <header class="pa-page-head"><a class="pa-back btn gho" id="workbench-back" aria-label="返回项目列表" href="/index.html?review=project-agent-mobile&amp;meetingApi=1&amp;tab=projects">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+  </a><h1 id="page-title">项目管理</h1></header>
+  <label id="project-picker">试点项目 <select id="projects"><option value="">创建新项目</option></select></label>
+  <section id="create" class="workflow-panel" aria-label="新建项目">
+    <form id="create-form">
+      <label>项目名称 <input id="name" maxlength="120" required></label>
+      <label><span id="task-label">首个开发任务</span><input id="task" maxlength="200" aria-describedby="task-hint" required></label>
+      <p id="task-hint" class="workflow-hint" hidden>也可以建好项目后上传资料，由 AI 提取待办。</p>
+      <button>创建项目</button>
+    </form>
+  </section>
+  <section id="detail" class="workflow-panel" hidden>
+    <nav class="pa-project-tabs" aria-label="项目详情">
+      <button type="button" data-section="overview" aria-current="true">概览</button>
+      <button type="button" data-section="tasks" aria-current="false">任务</button>
+      <button type="button" data-section="files" aria-current="false" id="files-tab">资料</button>
+    </nav>
+    <div id="overview" class="workflow-tab">
+      <div class="workflow-summary">
+        <p id="stage"></p>
+        <p id="next-steps" class="workflow-meta"></p>
+        <form id="step" hidden>
+          <label id="note-field"><span id="note-label"></span><textarea id="note" rows="3" maxlength="1500"></textarea></label>
+          <button id="step-label"></button>
+        </form>
+        <button type="button" id="overview-upload" class="btn" hidden>去上传资料</button>
+      </div>
+      <div class="workflow-links"><a id="schedule">查看项目排期</a></div>
+    </div>
+    <div id="tasks" class="workflow-tab" hidden>
+      <h2>项目任务</h2>
+      <ul id="packages" class="workflow-list"></ul>
+      <ul id="material-tasks" class="workflow-list"></ul>
+      <p id="task-empty" class="workflow-meta" hidden>暂无项目任务</p>
+    </div>
+    <div id="files" class="workflow-tab" hidden>
+      <section id="materials">
+        <h2>上传资料</h2>
+        <form id="material-upload">
+          <label class="workflow-file"><b>选择项目资料</b><span id="picked-file" class="workflow-meta">支持 TXT、MD、PDF、DOCX，单份不超过 8 MB</span>
+            <input id="material-file" type="file" aria-label="选择项目资料" accept=".txt,.md,.pdf,.docx" required>
+          </label>
+          <button>上传并提取待办</button>
+        </form>
+        <p id="material-status" role="status"></p>
+        <form id="material-confirm" hidden>
+          <h2>待确认的 AI 草稿</h2>
+          <div id="material-drafts"></div>
+          <button>确认创建待办</button>
+        </form>
+        <h2>已上传资料</h2>
+        <ul id="material-files" class="workflow-list"></ul>
+        <p id="files-empty" class="workflow-meta" hidden>暂无资料</p>
+      </section>
+    </div>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</div>
+<script src="/assets/pilot-project-task-detail.js?v=2"></script>
+<script>
+  const get = id => document.getElementById(id);
+  const actor = get('actor');
+  const projects = get('projects');
+  const status = get('status');
+  const step = get('step');
+  const note = get('note');
+  const params = new URLSearchParams(location.search);
+  const routeActor = params.get('actor');
+  get('project-picker').hidden = ['create', 'detail'].includes(params.get('view'));
+  const creators = new Set(['manager', 'business']);
+  if (['manager', 'business', 'staff', 'qa'].includes(routeActor)) actor.value = routeActor;
+  let current, key, busy, draftId, materialBusy;
+  let activeSection = 'overview';
+  const stages = {
+    created: { action: 'assign', actor: 'manager', label: '分派给开发员工', status: '等待主管分派' },
+    assigned: { action: 'block', actor: 'staff', label: '提交卡点', note: '卡点说明', status: '已分派给开发员工' },
+    blocked: { action: 'resolve', actor: 'manager', label: '解决卡点并交接', note: '处理结果', status: '等待主管解决卡点' },
+    handoff: { action: 'accept', actor: 'qa', label: '确认接手', status: '等待测试人员接手' },
+    accepted: { status: '测试人员已接手' },
+  };
+  async function request(path, body) {
+    const response = await fetch('/pilot/api/workflow' + path, body ? {
+      method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' },
+    } : undefined);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  }
+  const sections = [...document.querySelectorAll('[data-section]')];
+  const statusNames = { New: '待开始', 'In progress': '进行中', 'On hold': '暂缓', Closed: '已完成' };
+  function selectSection(id) {
+    activeSection = id;
+    for (const button of sections) {
+      const selected = button.dataset.section === id;
+      button.setAttribute('aria-current', String(selected));
+      get(button.dataset.section).hidden = !selected;
+    }
+    get('task-empty').hidden = Boolean(get('packages').children.length || get('material-tasks').children.length);
+  }
+  sections.forEach(button => { button.onclick = () => selectSection(button.dataset.section); });
+  get('overview-upload').onclick = () => selectSection('files');
+  function render() {
+    get('page-title').textContent = current?.project.name || (creators.has(actor.value) ? '新建项目' : '项目管理');
+    const account = { manager: 'acct-supervisor', business: 'acct-pilot-business', staff: 'acct-employee-lin', qa: 'acct-employee-zhou' }[actor.value];
+    get('workbench-back').href = '/index.html?review=project-agent-mobile&meetingApi=1&tab=projects&actor=' + encodeURIComponent(account);
+    const business = actor.value === 'business';
+    get('task').required = !business;
+    get('task-label').textContent = business ? '首个开发任务（选填）' : '首个开发任务';
+    get('task-hint').hidden = !business;
+    get('create').hidden = !!current || !creators.has(actor.value);
+    get('detail').hidden = !current;
+    actor.disabled = projects.disabled = !!busy || !!materialBusy;
+    get('create-form').querySelector('button').disabled = !!busy || !!materialBusy;
+    if (!current) return;
+    const stage = stages[current.stage];
+    const noTask = !current.task;
+    get('stage').textContent = noTask ? '项目已创建' : stage.status;
+    get('next-steps').textContent = noTask && business ? '上传需求、合同或交付资料，生成项目待办。' :
+      current.task?.assignee ? '当前负责人 · ' + current.task.assignee : '';
+    get('overview-upload').hidden = !noTask || !business;
+    get('packages').replaceChildren(...[current.task, current.blocker, current.handoff].filter(Boolean).map(item =>
+      taskRow(item, [item.assignee || '待分派', statusNames[item.status] || item.status].join(' · '))));
+    step.hidden = noTask || (stage.actor !== actor.value && !(business && stage.actor === 'manager'));
+    get('files-tab').hidden = !business;
+    get('step-label').textContent = stage.label ?? '';
+    get('step-label').disabled = !!busy || !!materialBusy;
+    get('note-field').hidden = !stage.note;
+    get('note-label').textContent = stage.note ?? '';
+    note.required = Boolean(stage.note);
+    get('schedule').href = '/pilot/schedule?project=' + current.project.id + '&actor=' + encodeURIComponent(actor.value);
+    selectSection(!business && activeSection === 'files' ? 'overview' : activeSection);
+  }
+  function taskRow(item, meta) {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'workflow-task';
+    Object.assign(button.dataset, { projectTask: '', task: item.id, project: current.project.id, actor: actor.value });
+    button.textContent = item.title;
+    const detail = document.createElement('small');
+    detail.className = 'workflow-meta';
+    detail.textContent = meta;
+    button.append(detail);
+    row.append(button);
+    return row;
+  }
+  async function run(action) {
+    busy = true;
+    render();
+    status.textContent = '正在读取或更新项目…';
+    try {
+      await action();
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  async function load(projectId) {
+    activeSection = 'overview';
+    current = projectId ? await request('?project=' + encodeURIComponent(projectId) + '&actor=' + encodeURIComponent(actor.value)) : null;
+    note.value = '';
+    await refreshMaterials();
+  }
+  async function refreshProjects(selected) {
+    const { projects: available } = await request('?actor=' + encodeURIComponent(actor.value));
+    projects.replaceChildren(new Option('创建新项目', ''));
+    for (const project of available) projects.append(new Option(project.name, project.id));
+    projects.value = available.some(project => project.id === Number(selected)) ? String(selected) : '';
+  }
+  actor.onchange = () => run(async () => {
+    const selected = current?.project.id;
+    current = null;
+    await refreshProjects(selected);
+    await load(projects.value);
+  });
+  projects.onchange = () => run(async () => {
+    const selected = projects.value;
+    try { await load(selected); }
+    catch (error) { projects.value = current?.project.id ?? ''; throw error; }
+  });
+  get('create-form').onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+      key ||= crypto.randomUUID().replaceAll('-', '');
+      current = await request('', { action: 'create', actor: actor.value, key, name: get('name').value, task: get('task').value });
+      key = '';
+      activeSection = 'overview';
+      get('create-form').reset();
+      await refreshProjects(current.project.id);
+      await refreshMaterials();
+    });
+  };
+  step.onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+      current = await request('', {
+        action: stages[current.stage].action, actor: actor.value, project: current.project.id, note: note.value,
+      });
+      note.value = '';
+    });
+  };
+  const materialStatus = get('material-status');
+  const materialConfirm = get('material-confirm');
+  async function materialRequest(path, options) {
+    const response = await fetch('/pilot/api/project-material' + path, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data;
+  }
+  async function refreshMaterials(keepDraft = false) {
+    if (!keepDraft) {
+      draftId = null;
+      materialStatus.textContent = '';
+      materialConfirm.hidden = true;
+      get('material-upload').reset();
+      updateFileLabel();
+    }
+    if (!current || actor.value !== 'business') return;
+    const data = await materialRequest('?project=' + current.project.id);
+    get('material-files').replaceChildren(...data.attachments.map(item => {
+      const li = document.createElement('li');
+      li.textContent = item.name;
+      return li;
+    }));
+    get('files-empty').hidden = Boolean(data.attachments.length);
+    get('material-tasks').replaceChildren(...data.tasks.map(item => taskRow(item, item.assignee || '待分派')));
+  }
+  function editableDraft(item, index) {
+    const field = document.createElement('fieldset');
+    field.dataset.index = index;
+    field.innerHTML = '<label><input class="pick-task" type="checkbox" checked> 创建这条待办</label>' +
+      '<label>待办标题 <input data-title maxlength="120"></label>' +
+      '<label>任务说明 <textarea data-description maxlength="1000" rows="3"></textarea></label>' +
+      '<label>分派给 <select data-assignee><option value="">稍后分派</option><option value="business">商务（我）</option>' +
+      '<option value="manager">主管</option><option value="staff">开发员工</option><option value="qa">测试人员</option></select></label>' +
+      '<details><summary>查看资料依据</summary><p data-evidence></p></details>';
+    field.querySelector('[data-title]').value = item.title;
+    field.querySelector('[data-description]').value = item.description;
+    field.querySelector('[data-evidence]').textContent = item.evidence;
+    return field;
+  }
+  async function runMaterial(callback) {
+    if (materialBusy) return;
+    materialBusy = true;
+    render();
+    get('material-upload').querySelector('button').disabled = true;
+    materialConfirm.querySelector('button').disabled = true;
+    try { await callback(); }
+    catch (error) { materialStatus.textContent = error.message; }
+    finally {
+      materialBusy = false;
+      get('material-upload').querySelector('button').disabled = false;
+      materialConfirm.querySelector('button').disabled = false;
+      render();
+    }
+  }
+  const fileHint = get('picked-file').textContent;
+  function updateFileLabel() {
+    get('picked-file').textContent = get('material-file').files[0]?.name || fileHint;
+  }
+  get('material-file').onchange = updateFileLabel;
+  get('material-upload').onsubmit = event => {
+    event.preventDefault();
+    runMaterial(async () => {
+      const file = get('material-file').files[0];
+      if (!file) return;
+      if (file.size > 8 * 1024 * 1024) throw new Error('文件不能超过 8 MB。');
+      materialConfirm.hidden = true;
+      materialStatus.textContent = '正在上传并解析资料…';
+      try {
+        const result = await materialRequest('', { method: 'POST', headers: {
+          'X-Project-Id': current.project.id, 'X-File-Name': encodeURIComponent(file.name),
+        }, body: file });
+        draftId = result.draft_id;
+        get('material-drafts').replaceChildren(...result.tasks.map(editableDraft));
+        materialConfirm.hidden = !result.tasks.length;
+        materialStatus.textContent = result.tasks.length ? '资料已保存，请核对 AI 提取的待办。' : '资料已保存，暂未提取到明确待办。';
+      } finally { await refreshMaterials(true); }
+    });
+  };
+  materialConfirm.onsubmit = event => {
+    event.preventDefault();
+    runMaterial(async () => {
+      const tasks = [...get('material-drafts').children].filter(field => field.querySelector('.pick-task').checked).map(field => ({
+        index: Number(field.dataset.index), title: field.querySelector('[data-title]').value,
+        description: field.querySelector('[data-description]').value, assignee: field.querySelector('[data-assignee]').value,
+      }));
+      if (!tasks.length) throw new Error('请选择至少一条待办。');
+      const result = await materialRequest('-confirm', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ project: current.project.id, draft_id: draftId, tasks }),
+      });
+      materialConfirm.hidden = true;
+      await refreshMaterials(true);
+      materialStatus.textContent = '已创建 ' + result.tasks.length + ' 条项目待办，可在「任务」查看。';
+    });
+  };
+  run(async () => {
+    await refreshProjects(params.get('project'));
+    await load(projects.value);
+  });
+</script>
+</body>
+</html>

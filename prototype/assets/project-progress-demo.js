@@ -79,6 +79,7 @@
     return saved;
   }
   function read(project){
+    if(project.agentPilotSchedule)return {steps:[structuredClone(project.agentPilotSchedule)],history:[]};
     try {
       const saved=JSON.parse(localStorage.getItem(storageKey(project)));
       if(saved?.steps?.length===stages.length){
@@ -167,9 +168,12 @@
     const impact=affectedStages(state,index,forecast);
     if(step.status==='handoff')signals.push('待接手');
     if(!step.owner)signals.push('待指定负责人');
-    return {state,index,step,forecast,impact,stage:stages[index][0],milestone:stages[index][1],signals,severity:(blocked?8:0)+(signals.includes('已逾期')?4:0)+signals.length};
+    if(project.agentPilotSchedule&&tasks.some(task=>task.status==='handoff')&&!signals.includes('待接手'))signals.push('待接手');
+    const nextTask=project.agentPilotSchedule?tasks.find(task=>task.required!==false&&task.status!=='done'):null;
+    return {state,index,step,forecast,impact,nextTask,stage:project.agentPilotSchedule?(nextTask?.stage||'任务推进'):stages[index][0],
+      milestone:project.agentPilotSchedule?(nextTask?.taskTitle||'核对任务交付'):stages[index][1],signals,severity:(blocked?8:0)+(signals.includes('已逾期')?4:0)+signals.length};
   }
-  const statuses={done:'已完成',waiting:'未开始',handoff:'待接手',blocked:'阻塞',active:'进行中'};
+  const statuses={done:'已完成',review:'待确认',waiting:'未开始',handoff:'待接手',blocked:'阻塞',active:'进行中'};
   const dayMs=86400000;
   const dateLabel=date=>date.slice(5).replace('-','/');
   const dateAt=day=>new Date(day).toISOString().slice(0,10);
@@ -197,6 +201,11 @@
   const legend=items=>`<div class="schedule-legend">${items.map(([tone,label])=>`<span><i class="schedule-key ${tone}"></i>${label}</span>`).join('')}</div>`;
   function scheduleRows(project,progress){
     return progress.state.steps.map((step,index)=>({step,project,index,current:index===progress.index,tasks:keyTasks(step,index,project)}));
+  }
+  function canEditPlan(project, task) {
+    if (!project.agentPilotSchedule) return canManageProjectLifecycle(project);
+    return Boolean(task && task.status !== 'done' &&
+      window.projectAgentPilot.manages(window.projectAgentPilotView.read(), getCurrentWorkAccount().id, project.id));
   }
   function projectScheduleWorkTasks(project){
     syncProjectMilestoneTasks(project);
@@ -226,12 +235,13 @@
     }
     function row({step,index,current,project,tasks}){
       const key=(portfolio?'portfolio:':'detail:')+project.id+':'+index;
-      const canSchedule=canManageProjectLifecycle(project);
+      const canSchedule=canEditPlan(project);
+      const [stageName,milestoneName,milestoneHint]=project.agentPilotSchedule?['项目任务','任务交付','完成后确认交付结果']:stages[index];
       const manage=!portfolio&&canSchedule;
-      const dragData=(taskId='')=>canSchedule?`data-project-id="${safeText(project.id)}" data-stage-index="${index}" data-key-task-id="${safeText(taskId)}" data-schedule-surface="${portfolio?'portfolio':'detail'}"`:'';
+      const dragData=(taskId='')=>canEditPlan(project,tasks.find(task=>task.id===taskId))?`data-project-id="${safeText(project.id)}" data-stage-index="${index}" data-key-task-id="${safeText(taskId)}" data-schedule-surface="${portfolio?'portfolio':'detail'}"`:'';
 
       const button=(label,taskId='')=>`<button class="btn sm gho" data-act="progress-task-edit" data-project-id="${safeText(project.id)}" data-stage-index="${index}" data-key-task-id="${safeText(taskId)}">${label}</button>`;
-      const scheduleButton=(taskId='')=>canSchedule?`<button type="button" class="btn sm gho schedule-date-button" data-act="progress-schedule" data-project-id="${safeText(project.id)}" data-stage-index="${index}" data-key-task-id="${safeText(taskId)}" data-schedule-surface="${portfolio?'portfolio':'detail'}" aria-label="改排期 · ${safeText(taskId?tasks.find(item=>item.id===taskId)?.title:stages[index][0])}">改排期</button>`:'';
+      const scheduleButton=(taskId='')=>canEditPlan(project,tasks.find(task=>task.id===taskId))?`<button type="button" class="btn sm gho schedule-date-button" data-act="progress-schedule" data-project-id="${safeText(project.id)}" data-stage-index="${index}" data-key-task-id="${safeText(taskId)}" data-schedule-surface="${portfolio?'portfolio':'detail'}" aria-label="改排期 · ${safeText(taskId?tasks.find(item=>item.id===taskId)?.title:stages[index][0])}">改排期</button>`:'';
       const required=tasks.filter(task=>task.required!==false);
       const finished=tasks.filter(task=>task.status==='done').length;
       const milestoneStatus=step.status==='done'?'已确认':!current?'未到确认节点':step.status==='active'&&required.every(task=>task.status==='done')?'待确认':'未确认';
@@ -240,14 +250,14 @@
       const slip=baseline&&forecast>baseline?Math.round((Date.parse(forecast)-Date.parse(baseline))/dayMs):0;
       const next=stages[index+1]?.[0];
       const milestoneDates=[baseline&&'原定 '+baseline,step.plan&&step.plan!==baseline&&'当前 '+step.plan,forecast&&'预计 '+forecast,step.completed&&'实际 '+step.completed].filter(Boolean);
-      const milestone=`<div class="schedule-row schedule-milestone-row"><div class="schedule-row-title"><b><i class="schedule-inline-diamond"></i>${stages[index][1]}</b><span class="bdg ${step.status==='done'?'ok':slip?'warn':'mut'}">${milestoneStatus}</span>
-        <small>${stages[index][2]}</small><small>${safeText(milestoneDates.join(' · ')||'日期待确认')}</small>
+      const milestone=`<div class="schedule-row schedule-milestone-row"><div class="schedule-row-title"><b><i class="schedule-inline-diamond"></i>${milestoneName}</b><span class="bdg ${step.status==='done'?'ok':slip?'warn':'mut'}">${milestoneStatus}</span>
+        <small>${milestoneHint}</small><small>${safeText(milestoneDates.join(' · ')||'日期待确认')}</small>
         ${slip?`<small class="schedule-impact">预计晚 ${slip} 天${next?' · 关注'+next+'排期':''}</small>`:''}</div>
         <div class="schedule-track" aria-label="${safeText(milestoneDates.join(' · ')||'日期待确认')}">${grid}${todayLine}
         ${baseline&&baseline!==step.plan?mark(baseline,'milestone baseline','原定截止'):''}${events.map(([field,label,tone])=>mark(field==='forecast'?forecast:step[field],'milestone '+tone,label)).join('')}${milestoneDates.length?'':'<small class="schedule-unplanned">日期待确认</small>'}</div></div>`;
       const alerts=tasks.filter(task=>task.status!=='done'&&(task.status==='blocked'||(task.plan&&task.plan<dateAfter())||task.forecast>task.plan&&task.plan)).length;
       return `<div class="schedule-phase-wrap">${scheduleButton()}<details class="schedule-phase" data-schedule-phase="${safeText(key)}" ${expandedStages.has(key)?'open':''}>
-        <summary class="schedule-row" ${current?'aria-current="step"':''}><div class="schedule-row-title schedule-phase-title"><b>${stages[index][0]}</b><small>阶段负责人 ${safeText(accountName(step.owner))} · 节点 ${stages[index][1]}${step.completed?' · 实际完成 '+safeText(step.completed):''}</small><span class="bdg ${step.status==='blocked'||step.status==='handoff'?'warn':'mut'}">${statuses[step.status]}</span><span class="schedule-task-count">${finished}/${tasks.length} 项任务完成${alerts?' · '+alerts+' 项需关注':''}</span></div>${track(step,dragData(),true)}</summary>
+        <summary class="schedule-row" ${current?'aria-current="step"':''}><div class="schedule-row-title schedule-phase-title"><b>${stageName}</b><small>负责人 ${safeText(accountName(step.owner))} · ${milestoneName}${step.completed?' · 实际完成 '+safeText(step.completed):''}</small><span class="bdg ${step.status==='blocked'||step.status==='handoff'?'warn':'mut'}">${statuses[step.status]}</span><span class="schedule-task-count">${finished}/${tasks.length} 项任务完成${alerts?' · '+alerts+' 项需关注':''}</span></div>${track(step,dragData(),true)}</summary>
         ${tasks.map(task=>{
           const previous=tasks.find(item=>item.id===task.dependency);
           const waiting=previous && previous.status!=='done' && task.status!=='done';
@@ -289,13 +299,13 @@
     const calendarEvents=new Map();
     for(const {rows} of groups){
       for(const {step,index,project,tasks} of rows){
-        const items=[{item:step,title:stages[index][0]},...(selection.showTasks?tasks.map(item=>({item,title:item.title,taskId:item.id})):[])];
+        const items=[{item:step,title:project.agentPilotSchedule?'项目任务':stages[index][0]},...(selection.showTasks?tasks.map(item=>({item,title:item.title,taskId:item.id})):[])];
         for(const {item,title,taskId} of items){
           for(const [field,label,tone] of calendarEventsTypes){
             if(!item[field])continue;
             const entries=calendarEvents.get(item[field])||[];
             entries.push({name:(key==='portfolio'?project.name+' · ':'')+title,label,tone,project,index,taskId,field,
-              editable:field!=='completed'&&canManageProjectLifecycle(project)});
+              editable:field!=='completed'&&canEditPlan(project,taskId?item:null)});
             calendarEvents.set(item[field],entries);
           }
         }
@@ -317,7 +327,8 @@
         const task=event.sharedTask;
         return `<button type="button" class="schedule-event ${tone}" ${workTaskCalendarAction(task)} data-task-id="${safeText(task.id)}">${body}</button>`;
       }
-      const action=key==='portfolio'?'data-act="open-work-project"':editable?'data-act="progress-schedule"':'';
+      const action=key==='portfolio'&&!project.agentPilotSchedule?'data-act="open-work-project"':
+        editable?'data-act="progress-schedule"':key==='portfolio'?'data-act="open-work-project"':'';
       const data=`data-project-id="${safeText(project.id)}" data-stage-index="${index}" data-key-task-id="${safeText(taskId||'')}" data-calendar-field="${field}" data-schedule-surface="${key==='portfolio'?'portfolio':'detail'}"`;
       return action?`<button type="button" class="schedule-event ${tone}" ${action} ${data} ${editable?'draggable="true" title="拖拽修改日期"':''}>${body}</button>`:
         `<span class="schedule-event ${tone}">${body}</span>`;
@@ -326,7 +337,7 @@
       ${[[-1,'上个月'],[0,'本月'],[1,'下个月']].map(([offset,label])=>`<button class="btn sm" data-act="progress-month" data-view-key="${safeText(key)}" data-view-value="${offset}">${label}</button>`).join('')}</div></div>
       ${legend(calendarEventsTypes.map(([,label,tone])=>[tone,label]))}
       <button class="btn sm gho" data-act="progress-calendar-tasks" data-view-key="${safeText(key)}" data-view-value="tasks" aria-pressed="${selection.showTasks}">${selection.showTasks?'隐藏关键任务':'显示关键任务'}</button>
-      ${groups.some(({project})=>canManageProjectLifecycle(project))?'<p class="mini schedule-drag-note">拖动计划开始、计划截止或预计完成节点可改日期。</p>':''}
+      ${groups.some(({project,rows})=>canEditPlan(project)||rows.some(({tasks})=>tasks.some(task=>canEditPlan(project,task))))?'<p class="mini schedule-drag-note">拖动计划开始、计划截止或预计完成节点可改日期。</p>':''}
       <div class="schedule-scroll" tabindex="0" role="region" aria-label="项目排期日历"><div class="schedule-calendar">
       ${['周一','周二','周三','周四','周五','周六','周日'].map(day=>`<b>${day}</b>`).join('')}
       ${Array.from({length},(_,i)=>{
@@ -451,6 +462,14 @@
   }
   function detail(project,otherTasks,milestones){
     const progress=summary(project);
+    if(project.agentPilotSchedule){
+      const rows=window.projectAgentPilotView.projectTaskRows(window.projectAgentPilotView.read(),getCurrentWorkAccount().id,project.id);
+      return {
+        overview:'',
+        workItems:(rows.length?renderProjectTaskTable('项目任务',rows):'<p class="pa-paragraph">暂无可见任务</p>')+otherTasks,
+        schedule:`<section class="project-panel"><div class="schedule-heading"><h3>项目排期</h3>${viewButtons(project.id)}</div>${visual(project.id,[{project,rows:scheduleRows(project,progress)}])}</section>`,
+      };
+    }
     const {state,index,step,stage,milestone,signals}=progress;
     const manage=canManageProjectLifecycle(project);
     const mine=step?.owner===getCurrentWorkAccount().id;
@@ -580,6 +599,20 @@
   function act(action,projectId,element){
     const project=WORK_HUB_PROJECTS.find(item=>item.id===projectId);
     if(!canCurrentAccountAccessProject(project))return;
+    if(project.agentPilotSchedule&&action==='progress-schedule'){
+      const {keyTaskId,ganttGesture,shiftDays,originalStart,originalPlan,calendarField,dropDate,originalDate}=element.dataset;
+      const task=project.agentPilotSchedule.tasks.find(item=>item.id===keyTaskId);
+      if(!canEditPlan(project,task))return;
+      if(ganttGesture){
+        if(task.start!==originalStart||task.plan!==originalPlan)return toast('排期已变化，请重新拖动','warn');
+        const shifted=shiftSchedule(task,ganttGesture,Number(shiftDays));
+        window.projectAgentPilotView.reschedule(task.id,shifted.start,shifted.plan);
+      }else if(dropDate){
+        if(!['start','plan'].includes(calendarField)||task[calendarField]!==originalDate)return toast('排期已变化，请重新拖动','warn');
+        window.projectAgentPilotView.reschedule(task.id,calendarField==='start'?dropDate:task.start,calendarField==='plan'?dropDate:task.plan);
+      }else window.projectAgentPilotView.openDesk('schedule-task',task.id);
+      return;
+    }
     const progress=summary(project),{state}=progress;
     const scoped=Boolean(project.stageOwners&&element.dataset.stageIndex!==undefined&&['progress-reassign','progress-release-recovery','progress-confirm-stage','progress-view-handoff'].includes(action));
     const index=scoped?Number(element.dataset.stageIndex):progress.index;

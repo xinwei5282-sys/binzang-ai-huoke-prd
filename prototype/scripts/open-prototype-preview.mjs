@@ -17,8 +17,11 @@ if (healthIndex >= 0) {
 
 const routeIndex = args.indexOf('--route');
 const route = routeIndex >= 0 ? String(args[routeIndex + 1] || 'home') : 'home';
+const portIndex = args.indexOf('--serve-port');
+const port = portIndex >= 0 ? Number(args[portIndex + 1]) : 8010;
 try {
-  const server = await ensurePrototypeServer(root);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--serve-port must be between 1 and 65535');
+  const server = await ensurePrototypeServer(root, { port });
   const directUrl = buildDirectPreviewUrl(server.url, route);
   openDirectBrowser(directUrl);
   process.stdout.write(`${JSON.stringify({ status: 'PASS', reason: 'served source verified and normal browser opened', url: directUrl, requestedRoute: route, browserMode: 'normal Chrome profile', isolatedBrowser: false, server: server.server, sha256: server.sha256, note: '已直接在日常 Chrome 中打开；未启动任何隔离浏览器' }, null, 2)}\n`);

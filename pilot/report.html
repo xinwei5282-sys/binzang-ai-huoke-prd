@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日报 · 项目管理试点</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef4f6; color: #182e3a; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 620px; padding: 22px 16px 36px; margin: auto; }
+    fieldset { background: white; padding: 16px; border: 1px solid #d7e4e8; border-radius: 10px; margin: 16px 0; min-inline-size: 0; }
+    h1 { font-size: 25px; margin: 14px 0; }
+    label { display: grid; gap: 6px; margin: 10px 0; }
+    :is(input, textarea, select, button) { font: inherit; min-height: 44px; border-radius: 6px; }
+    :is(input, textarea, select) { min-width: 0; width: 100%; border: 1px solid #a9bcc7; padding: 7px; background: white; color: inherit; }
+    button { border: 0; padding: 8px 14px; cursor: pointer; background: #11558e; color: white; }
+    button.secondary { color: #11558e; background: #e6eff5; }
+    button:disabled { opacity: .5; cursor: default; }
+    a { color: #11558e; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+  <link rel="stylesheet" href="/assets/project-agent-mobile.css?v=3">
+</head>
+<body class="pa-pilot-tool">
+<main>
+  <header class="pilot-mobile-heading">
+    <a id="workbench" href="/index.html?review=project-agent-mobile&amp;meetingApi=1&amp;tab=report">返回移动工作台</a>
+    <h1>项目日报</h1>
+  </header>
+  <label>工作日期 <input id="date" type="date" required></label>
+  <div id="rows"></div>
+  <div class="actions">
+    <button id="add" class="secondary" disabled>添加项目进展</button>
+    <button id="draft" disabled>生成关联建议</button>
+    <button id="publish" disabled>确认写入日报</button>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<template id="row">
+  <fieldset>
+    <legend>项目进展</legend>
+    <label>项目 <select data-project></select></label>
+    <label>进展与卡点 <textarea rows="3" maxlength="3000" data-text></textarea></label>
+    <button class="secondary" data-remove>删除这条进展</button>
+    <div data-review hidden>
+      <label>关联已有任务 <select data-task></select></label>
+      <label>新增行动项 <input maxlength="255" data-action></label>
+      <button class="secondary" data-edit>修改进展</button>
+    </div>
+    <p data-result role="status"></p>
+  </fieldset>
+</template>
+<script>
+  const get = id => document.getElementById(id);
+  const status = get('status');
+  const date = get('date');
+  const add = get('add');
+  const draft = get('draft');
+  const publish = get('publish');
+  const rows = [];
+  let projects = [];
+  let busy = false;
+
+  date.value = new Intl.DateTimeFormat('sv-SE').format(new Date());
+  const updateReturnDate = () => {
+    const link = get('workbench');
+    const url = new URL(link.href);
+    url.searchParams.set('date', date.value);
+    link.href = url.href;
+  };
+  date.addEventListener('change', updateReturnDate);
+  updateReturnDate();
+  function update() {
+    add.disabled = busy || !projects.length;
+    draft.disabled = busy || !rows.some(row => !row.id && !row.done);
+    publish.disabled = busy || !rows.some(row => !row.done) || rows.some(row => !row.done && !row.id);
+    date.disabled = busy || rows.some(row => row.id || row.done);
+    for (const row of rows) {
+      row.project.disabled = busy || !!row.id || row.done;
+      row.text.readOnly = busy || !!row.id || row.done;
+      row.task.disabled = busy || row.done;
+      row.action.readOnly = busy || row.done;
+      row.remove.disabled = busy || row.done;
+      row.edit.disabled = busy || row.done;
+    }
+  }
+  async function post(path, data) {
+    const response = await fetch('/pilot/api/' + path, {
+      method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' },
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  }
+  function addRow(entry) {
+    const node = get('row').content.firstElementChild.cloneNode(true);
+    const row = { node, done: false, id: '' };
+    for (const key of ['project', 'text', 'review', 'task', 'action', 'remove', 'edit', 'result']) {
+      row[key] = node.querySelector('[data-' + key + ']');
+    }
+    row.project.replaceChildren(...projects.map(item => new Option(item.name, item.id)));
+    if (entry) {
+      row.text.value = entry.text;
+      node.querySelector('legend').textContent = '项目进展 · ' + entry.project;
+      const match = projects.find(item => entry.projectId ? item.id === entry.projectId : item.name === entry.project);
+      row.project.prepend(new Option('请选择写入的项目', ''));
+      row.project.value = match?.id ?? '';
+    }
+    row.remove.onclick = () => {
+      rows.splice(rows.indexOf(row), 1);
+      node.remove();
+      if (!rows.length) addRow();
+      update();
+    };
+    row.edit.onclick = () => {
+      row.id = '';
+      row.review.hidden = true;
+      row.result.textContent = '';
+      update();
+      row.text.focus();
+    };
+    rows.push(row);
+    get('rows').append(node);
+    update();
+  }
+  add.onclick = () => addRow();
+  draft.onclick = async () => {
+    const pending = rows.filter(row => !row.done && !row.id);
+    if (!date.reportValidity() || pending.some(row => !row.project.value || !row.text.value.trim())) {
+      status.textContent = '请选择每条进展写入的项目，并填写工作日期和进展。';
+      return;
+    }
+    busy = true;
+    update();
+    status.textContent = '正在匹配项目任务…';
+    try {
+      for (const row of pending) {
+        const result = await post('report-draft', { project: Number(row.project.value), date: date.value, text: row.text.value });
+        row.id = result.draft_id;
+        row.task.replaceChildren(new Option('不关联已有任务', ''));
+        for (const item of result.tasks) row.task.append(new Option(item.subject, item.id));
+        row.task.value = result.existing_task_id ?? '';
+        row.action.value = result.new_action;
+        row.review.hidden = false;
+      }
+      status.textContent = '请核对每条进展对应的任务和新增行动。';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      update();
+    }
+  };
+  publish.onclick = async () => {
+    const pending = rows.filter(row => !row.done);
+    if (pending.some(row => !row.task.value && !row.action.value.trim())) {
+      status.textContent = '每条进展需关联一个任务或填写新增行动。';
+      return;
+    }
+    busy = true;
+    update();
+    status.textContent = '正在写入 OpenProject…';
+    try {
+      for (const row of pending) {
+        const receipt = await post('decision', {
+          draft_id: row.id, approved: true, existing_task_id: row.task.value ? Number(row.task.value) : null,
+          action: row.action.value,
+        });
+        row.done = true;
+        row.review.hidden = true;
+        row.result.textContent = '已写入。';
+        const link = document.createElement('a');
+        link.href = receipt.project_url;
+        link.textContent = '查看项目任务';
+        row.result.append(link);
+      }
+      status.textContent = '日报已写入对应项目。';
+    } catch (error) {
+      status.textContent = error.message + ' 已写入的进展会保留。';
+    } finally {
+      busy = false;
+      update();
+    }
+  };
+  fetch('/pilot/report-projects').then(response => response.json()).then(items => {
+    projects = items;
+    if (projects.length) {
+      const handoff = new URLSearchParams(location.search).get('source') === 'mobile'
+        ? JSON.parse(sessionStorage.getItem('pilot-report-handoff') || 'null') : null;
+      if (handoff?.rows.length) {
+        date.value = handoff.date;
+        updateReturnDate();
+        for (const entry of handoff.rows) addRow(entry);
+        sessionStorage.removeItem('pilot-report-handoff');
+        status.textContent = '已带入移动日报进展。请选择要写入的项目，再生成关联建议。';
+      } else {
+        addRow();
+      }
+    } else status.textContent = '当前没有可用的试点项目。';
+  }).catch(() => { status.textContent = '项目列表暂不可用。'; });
+</script>
+</body>
+</html>

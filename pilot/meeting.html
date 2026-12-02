@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>会议录音 · 项目管理试点</title>
+  <link rel="stylesheet" href="/assets/project-agent-mobile.css?v=3">
+  <link rel="stylesheet" href="/assets/project-agent-pilot.css">
+  <style>
+    * { box-sizing: border-box; }
+    body.pa-meeting-tool { margin: 0; background: #f5f2fc; color: #28203d; font: 16px/1.55 system-ui, sans-serif; }
+    .pa-meeting-tool main { max-width: 600px; padding: max(16px, env(safe-area-inset-top)) 16px 32px; margin: auto; }
+    .meeting-header { padding: 16px; border: 1px solid #e5d8fa; border-radius: 22px; background: linear-gradient(125deg,#eae0fc,#faf5ff); }
+    .meeting-header h1 { margin: 12px 0 2px; color: #302053; font-size: 27px; line-height: 1.25; }
+    .meeting-header p { margin: 0; color: #584a70; font-size: 14px; }
+    .pa-meeting-tool a { color: #553297; font-weight: 650; }
+    .meeting-header a, #switch-capture-mode { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; }
+    .pa-meeting-tool section { margin: 14px 0; padding: 16px; border: 1px solid #e5dcf4; border-radius: 19px; background: #fff; box-shadow: none; }
+    .pa-meeting-tool h2 { margin: 0 0 10px; color: #3d246c; font-size: 19px; }
+    .pa-meeting-tool label { display: grid; gap: 7px; margin: 12px 0; font-size: 14px; font-weight: 650; }
+    .pa-meeting-tool :is(input, select, textarea, button) { min-width: 0; min-height: 44px; border-radius: 11px; font: inherit; }
+    .pa-meeting-tool :is(input, select, textarea) { width: 100%; border: 1px solid #d7c8f0; padding: 8px 10px; background: #fff; color: inherit; }
+    body.pa-meeting-tool button:not(.secondary) { border: 1px solid #573ab5; background: #573ab5; color: #fff; }
+    body.pa-meeting-tool button.secondary { border: 1px solid #dfd3f5; background: #f5eeff; color: #553297; }
+    .pa-meeting-tool button { padding: 8px 14px; font-weight: 650; cursor: pointer; }
+    .pa-meeting-tool button:disabled { opacity: .55; cursor: default; }
+    .pa-meeting-tool :focus-visible { outline: 2px solid #6241c2; outline-offset: 3px; }
+    .pa-meeting-tool [hidden] { display: none !important; }
+    .actions, .capture-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .capture-heading { justify-content: space-between; }
+    .capture-heading h2 { margin: 0; }
+    #capture-controls { padding: 16px; margin: 12px 0; border-radius: 14px; background: #f7f2ff; }
+    #capture-controls .actions > button { flex: 1; }
+    #record-clock { display: block; margin-bottom: 10px; color: #42287b; text-align: center; font-size: 36px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    #upload-source { padding: 14px; border: 1px dashed #baa6e8; border-radius: 14px; background: #f8f4ff; }
+    #upload-source small, #audio-name { color: #584a70; font-weight: 400; overflow-wrap: anywhere; }
+    #file { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; padding: 0; }
+    #choose-file { justify-self: start; padding: 9px 12px; border: 1px solid #dfd3f5; border-radius: 9px; background: #eee5fb; color: #4c2a86; cursor: pointer; }
+    #file:focus-visible + #choose-file { outline: 2px solid #6241c2; outline-offset: 3px; }
+    #draft { width: 100%; margin-top: 8px; }
+    #status:empty { display: none; }
+    #status, #evidence { white-space: pre-wrap; overflow-wrap: anywhere; padding: 11px; border-radius: 10px; background: #f0eafd; }
+    audio { width: 100%; margin: 4px 0; }
+    body:is(.meeting-record-mode, .meeting-upload-mode) { background: #f4f0fc; }
+    :is(.meeting-record-mode, .meeting-upload-mode) .meeting-header { padding: 0 4px 5px; border: 0; background: transparent; }
+    :is(.meeting-record-mode, .meeting-upload-mode) .meeting-header h1 { font-size: clamp(29px, 8vw, 38px); margin-top: 11px; }
+    :is(.meeting-record-mode, .meeting-upload-mode) .meeting-header p { margin-top: 6px; }
+    :is(.meeting-record-mode, .meeting-upload-mode) #back-to-recordings { text-decoration: none; }
+    :is(.meeting-record-mode, .meeting-upload-mode) #capture-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    :is(.meeting-record-mode, .meeting-upload-mode) .capture-heading { justify-content: flex-end; }
+    :is(.meeting-record-mode, .meeting-upload-mode) #switch-capture-mode { min-height: 34px; font-size: 13px; text-decoration: none; }
+    .meeting-record-mode #capture-controls {
+      margin: 3px 0 0; padding: 25px 10px 21px; border-radius: 18px;
+      background: radial-gradient(ellipse at 50% 31%, #eee5ff 0%, #f7f2ff 54%, #fcfaff 100%);
+      color: #442581; text-align: center;
+    }
+    .meeting-record-mode #record-clock {
+      margin: 6px 0 12px; color: #29194b; font-size: clamp(46px, 15vw, 62px);
+      line-height: 1; letter-spacing: -.06em; font-weight: 740;
+    }
+    .capture-state { display: none; }
+    .meeting-record-mode .capture-state {
+      display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px;
+      border-radius: 20px; background: #ece3fa; color: #483173; font-size: 13px; font-weight: 650;
+    }
+    .capture-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #7954bd; }
+    [data-capture-state="recording"] .capture-state::before { background: #c23a55; }
+    .capture-wave { display: none; }
+    .meeting-record-mode .capture-wave {
+      display: flex; height: 38px; align-items: center; justify-content: center; gap: 5px; margin: 1px 0 15px;
+    }
+    .capture-wave i { width: 4px; height: var(--bar-height); border-radius: 4px; background: #b7a0df; }
+    [data-capture-state="recording"] .capture-wave i {
+      background: #8361ca; animation: mic-bars .78s ease-in-out infinite alternate;
+    }
+    .capture-wave i:nth-child(3n) { animation-delay: -.5s; }
+    .capture-wave i:nth-child(2n) { animation-delay: -.2s; }
+    @keyframes mic-bars { from { transform: scaleY(.45); } to { transform: scaleY(1.15); } }
+    @media (prefers-reduced-motion: reduce) { [data-capture-state="recording"] .capture-wave i { animation: none; } }
+    .capture-button-icon { display: none; }
+    .meeting-record-mode #capture-controls .actions { justify-content: center; }
+    .meeting-record-mode #capture-controls button {
+      flex: 0 1 auto; display: grid; justify-items: center; gap: 8px; padding: 0 10px;
+      border: 0; background: transparent; color: #4b2f85; font-size: 14px;
+    }
+    .meeting-record-mode .capture-button-icon {
+      display: grid; place-items: center; position: relative; width: 62px; height: 62px; border-radius: 50%;
+      background: #5c39b6; color: #fff; box-shadow: 0 0 0 5px #e8defb;
+    }
+    .meeting-record-mode #stop .capture-button-icon { background: #a42946; box-shadow: 0 0 0 5px #f2dae4; }
+    #record .capture-button-icon::before {
+      content: ''; width: 10px; height: 18px; margin-top: -7px; border-radius: 9px; background: currentColor;
+    }
+    #record .capture-button-icon::after {
+      content: ''; position: absolute; top: 28px; width: 20px; height: 11px;
+      border: 2px solid currentColor; border-top: 0; border-radius: 0 0 12px 12px;
+    }
+    #stop .capture-button-icon::before { content: ''; width: 17px; height: 17px; border-radius: 3px; background: currentColor; }
+    .meeting-record-mode #audio-name { margin: 13px 0 5px; }
+    .upload-icon { display: none; }
+    .meeting-upload-mode #upload-source {
+      position: relative; justify-items: center; gap: 10px; margin: 3px 0 0; padding: 26px 12px 22px;
+      border: 1px dashed #b8a1e5; border-radius: 18px; background: #f7f2ff; cursor: pointer;
+      text-align: center;
+    }
+    .meeting-upload-mode #upload-source:focus-within { outline: 2px solid #6241c2; outline-offset: 3px; }
+    .meeting-upload-mode .upload-icon {
+      display: grid; place-items: center; position: relative; width: 52px; height: 52px;
+      border-radius: 16px; background: #ebe0fb; color: #58359e;
+    }
+    .upload-icon::before {
+      content: ''; position: absolute; width: 11px; height: 11px; top: 15px;
+      border-top: 2px solid; border-left: 2px solid; transform: rotate(45deg);
+    }
+    .upload-icon::after {
+      content: ''; position: absolute; top: 15px; width: 2px; height: 20px; border-radius: 2px; background: currentColor;
+    }
+    .meeting-upload-mode #choose-file {
+      justify-self: center; padding: 9px 16px; color: #fff; background: #573ab5; border-color: #573ab5;
+    }
+    .meeting-upload-mode #file:focus-visible + #choose-file { outline: none; }
+    .meeting-upload-mode #audio-format { max-width: 27ch; line-height: 1.5; }
+    .meeting-upload-mode #upload-source[data-selected] { padding: 10px 12px; border-style: solid; }
+    .meeting-upload-mode #upload-source[data-selected] :is(.upload-icon, #audio-format) { display: none; }
+    .meeting-upload-mode #upload-source[data-selected] #choose-file {
+      padding: 5px 9px; border: 0; background: transparent; color: #553297;
+    }
+    .meeting-upload-mode #audio-name {
+      margin: 14px 0 6px; color: #3d246c; font-size: 14px; font-weight: 650;
+    }
+  </style>
+  <script defer src="/assets/pilot-project-task-detail.js?v=3"></script>
+</head>
+<body class="pa-pilot-tool pa-meeting-tool">
+<main>
+  <header class="meeting-header">
+    <a id="back-to-recordings" href="/index.html?review=project-agent-supervisor&amp;meetingApi=1&amp;tab=record">‹ 返回录音</a>
+    <h1 id="page-title">会议录音</h1>
+    <p id="page-description">录制或上传完整会议录音，生成纪要和待办。</p>
+  </header>
+  <section aria-labelledby="capture-title">
+    <div class="capture-heading"><h2 id="capture-title">录音或上传</h2><a id="switch-capture-mode" hidden></a></div>
+    <div id="capture-controls">
+      <span class="capture-state" id="capture-state">准备录音</span>
+      <time id="record-clock" aria-label="录音时长">00:00</time>
+      <div class="capture-wave" aria-hidden="true">
+        <i style="--bar-height:8px"></i><i style="--bar-height:15px"></i><i style="--bar-height:22px"></i>
+        <i style="--bar-height:12px"></i><i style="--bar-height:25px"></i><i style="--bar-height:33px"></i>
+        <i style="--bar-height:19px"></i><i style="--bar-height:30px"></i><i style="--bar-height:23px"></i>
+        <i style="--bar-height:13px"></i><i style="--bar-height:17px"></i><i style="--bar-height:8px"></i>
+      </div>
+      <div class="actions">
+        <button id="record"><span class="capture-button-icon" aria-hidden="true"></span><span id="record-label">开始录音</span></button>
+        <button id="stop" class="secondary" disabled><span class="capture-button-icon" aria-hidden="true"></span>结束录音</button>
+      </div>
+    </div>
+    <label id="upload-source"><span class="upload-icon" aria-hidden="true"></span><input id="file" type="file" accept=".wav,.mp3,.m4a,.webm,.ogg,.mp4" aria-describedby="audio-format"><span id="choose-file">选择音频文件</span>
+      <small id="audio-format">支持 WAV、MP3、M4A、WebM、OGG、MP4，最大 25 MB。</small></label>
+    <p id="audio-name" hidden></p><audio id="preview" controls hidden></audio>
+    <button id="draft" disabled>转写并生成纪要</button>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="review" hidden>
+    <h2>确认纪要和任务</h2>
+    <label><span id="summary-label">会议纪要</span><textarea id="summary" rows="5" maxlength="3000" required></textarea></label>
+    <details><summary>查看录音转写</summary><p id="evidence"></p></details>
+    <label>关联已有任务 <select id="task"></select></label>
+    <label>新增行动项 <input id="action" maxlength="255" placeholder="填写后创建待办"></label>
+    <label>待办负责人 <select id="assignee" aria-describedby="assignee-hint"></select></label>
+    <p id="assignee-hint"></p>
+    <p id="meeting-project-status"></p>
+    <div class="actions"><button id="approve">确认写入</button><button id="reject" class="secondary">放弃草稿</button></div>
+    <div id="links"></div>
+  </section>
+</main>
+<script>
+  const get = id => document.getElementById(id);
+  const query = new URLSearchParams(location.search);
+  const mode = query.get('mode');
+  const recordMode = mode === 'record';
+  const uploadMode = mode === 'upload';
+  document.body.classList.toggle('meeting-record-mode', recordMode);
+  document.body.classList.toggle('meeting-upload-mode', uploadMode);
+  if (mode === 'record' || mode === 'upload') {
+    const alternate = new URL(location.href);
+    alternate.searchParams.set('mode', mode === 'record' ? 'upload' : 'record');
+    const switchMode = get('switch-capture-mode');
+    switchMode.textContent = mode === 'record' ? '改用上传音频' : '改用麦克风录音';
+    switchMode.href = alternate.href;
+    switchMode.hidden = false;
+    if (uploadMode) get('choose-file').textContent = '选择完整录音';
+    get('page-title').textContent = mode === 'record' ? '开始录音' : '上传音频';
+    get('page-description').textContent = mode === 'record' ? '用麦克风录制会议。结束后可先回听，再生成纪要。' :
+      '选择一份完整会议录音。上传后可核对转写、纪要和待办。';
+    get('capture-title').textContent = mode === 'record' ? '麦克风录音' : '会议音频';
+    document.title = get('page-title').textContent + ' · 项目工作台';
+    get('capture-controls').hidden = mode === 'upload';
+    get('upload-source').hidden = mode === 'record';
+  }
+  const account = query.get('actor');
+  if (account) {
+    const back = new URL(get('back-to-recordings').href);
+    back.searchParams.set('actor', account);
+    get('back-to-recordings').href = back.href;
+  }
+  const record = get('record');
+  const stop = get('stop');
+  const file = get('file');
+  const preview = get('preview');
+  const draft = get('draft');
+  const review = get('review');
+  const note = get('summary');
+  const task = get('task');
+  const action = get('action');
+  const assignee = get('assignee');
+  action.addEventListener('input', () => { assignee.disabled = !action.value.trim(); });
+  const approve = get('approve');
+  const reject = get('reject');
+  const status = get('status');
+  const links = get('links');
+  const clock = get('record-clock');
+  let recorder, audio, draftId, playbackUrl, timer;
+  function renderCapture(state) {
+    if (!recordMode) return;
+    get('capture-controls').dataset.captureState = state;
+    get('capture-state').textContent = { idle: '准备录音', connecting: '等待麦克风授权', recording: '录音中', ready: '录音已完成' }[state];
+    get('record-label').textContent = state === 'ready' ? '重新录音' : '开始录音';
+    record.hidden = state === 'recording';
+    stop.hidden = state !== 'recording';
+    draft.hidden = state !== 'ready';
+  }
+  renderCapture('idle');
+  if (uploadMode) draft.hidden = true;
+  function updateClock(seconds) {
+    clock.textContent = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
+    clock.dateTime = 'PT' + seconds + 'S';
+  }
+  function setAudio(value) {
+    audio = value;
+    draft.disabled = !value;
+    if (uploadMode) {
+      draft.hidden = !value;
+      get('upload-source').toggleAttribute('data-selected', Boolean(value));
+      get('choose-file').textContent = value ? '更换音频' : '选择完整录音';
+    }
+    if (playbackUrl) URL.revokeObjectURL(playbackUrl);
+    preview.hidden = !value;
+    get('audio-name').hidden = !value;
+    get('audio-name').textContent = value ? value.name + ' · ' + (value.size / (1024 * 1024)).toFixed(2) + ' MB' : '';
+    if (value) preview.src = playbackUrl = URL.createObjectURL(value);
+    else {
+      preview.removeAttribute('src');
+      preview.load();
+    }
+  }
+  async function post(path, payload, headers) {
+    const response = await fetch('/pilot/api/' + path, { method: 'POST', body: payload, headers });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  }
+  file.onchange = () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    review.hidden = true;
+    if (!selected.size || selected.size > 25 * 1024 * 1024 || !/\.(wav|mp3|m4a|webm|ogg|mp4)$/i.test(selected.name)) {
+      file.value = '';
+      setAudio(null);
+      status.textContent = '请选择受支持的音频，文件大小须在 25 MB 以内。';
+      return;
+    }
+    setAudio(selected);
+    status.textContent = uploadMode ? '' : '可先回听，再点击「转写并生成纪要」。';
+  };
+  record.onclick = async () => {
+    record.disabled = true;
+    renderCapture('connecting');
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recorder = new MediaRecorder(stream);
+      const chunks = [];
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      recorder.onstop = () => {
+        clearInterval(timer);
+        stream.getTracks().forEach(track => track.stop());
+        const type = recorder.mimeType;
+        const extension = type.includes('mp4') ? '.mp4' : type.includes('ogg') ? '.ogg' : '.webm';
+        const captured = new File(chunks, '会议录音' + extension, { type });
+        setAudio(captured.size > 0 && captured.size <= 25 * 1024 * 1024 ? captured : null);
+        renderCapture(audio ? 'ready' : 'idle');
+        status.textContent = audio ? (recordMode ? '' : '录音已完成，可以回听或生成纪要。') : '录音为空或超过 25 MB，请重新录制。';
+        record.disabled = false;
+        file.disabled = false;
+        stop.disabled = true;
+      };
+      recorder.start();
+      review.hidden = true;
+      setAudio(null);
+      updateClock(0);
+      const started = performance.now();
+      timer = setInterval(() => updateClock(Math.floor((performance.now() - started) / 1000)), 250);
+      draft.disabled = true;
+      file.disabled = true;
+      stop.disabled = false;
+      renderCapture('recording');
+      status.textContent = recordMode ? '' : '录音中';
+    } catch {
+      stream?.getTracks().forEach(track => track.stop());
+      record.disabled = false;
+      renderCapture(audio ? 'ready' : 'idle');
+      status.textContent = '无法访问麦克风。请检查浏览器权限，或改用上传音频。';
+    }
+  };
+  stop.onclick = () => { if (recorder?.state === 'recording') recorder.stop(); };
+  draft.onclick = async () => {
+    if (!audio?.size) return;
+    draft.disabled = true;
+    record.disabled = true;
+    file.disabled = true;
+    review.hidden = true;
+    status.textContent = '正在转写并生成纪要…';
+    try {
+      const result = await post('draft', audio, { 'X-Audio-Filename': encodeURIComponent(audio.name) });
+      draftId = result.draft_id;
+      get('evidence').textContent = result.evidence;
+      note.value = result.summary ?? result.evidence;
+      get('summary-label').textContent = result.ai_generated ? 'AI 会议纪要' : '会议纪要草稿';
+      task.replaceChildren(new Option('不关联已有任务', ''));
+      for (const item of result.tasks) task.append(new Option(item.subject, item.id));
+      task.value = result.existing_task_id ?? '';
+      get('meeting-project-status').textContent = result.project_match?.name
+        ? '归入项目：' + result.project_match.name
+        : '需要人工确认项目' + (result.project_hint ? ' · 建议：' + result.project_hint : '');
+      action.value = result.new_action;
+      assignee.replaceChildren(new Option('待分派', ''));
+      for (const person of result.assignees ?? []) assignee.append(new Option(person.name, person.id));
+      assignee.value = result.suggested_assignee ?? '';
+      assignee.disabled = !action.value.trim();
+      get('assignee-hint').textContent = result.demo_suggestion
+        ? '演示建议按职责分派。会议未明确具体员工，请在确认前核对。'
+        : '请选择负责新增待办的项目员工。';
+      links.replaceChildren();
+      approve.disabled = false;
+      reject.disabled = false;
+      review.hidden = false;
+      status.textContent = '请核对纪要、关联任务和行动项。';
+      review.scrollIntoView({ block: 'start' });
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      draft.disabled = false;
+      record.disabled = false;
+      file.disabled = false;
+    }
+  };
+  async function decide(approved) {
+    if (!draftId) return;
+    if (approved && !note.reportValidity()) return;
+    approve.disabled = reject.disabled = true;
+    draft.disabled = true;
+    record.disabled = true;
+    file.disabled = true;
+    status.textContent = approved ? '正在写入 OpenProject…' : '正在放弃草稿…';
+    try {
+      const result = await post('decision', JSON.stringify({
+        draft_id: draftId, approved, existing_task_id: task.value ? Number(task.value) : null, action: action.value, summary: note.value,
+        assignee: !assignee.disabled && assignee.value ? Number(assignee.value) : null,
+      }), { 'Content-Type': 'application/json' });
+      status.textContent = result.status === 'written' ? '已写入 OpenProject。' : '已放弃草稿。';
+      draftId = undefined;
+      if (result.existing_task_id) {
+        const item = document.createElement('p');
+        item.textContent = '已归档到任务 #' + result.existing_task_id + ' · ' + task.selectedOptions[0].textContent;
+        links.append(item);
+      }
+      if (result.project_review) {
+        const project = document.createElement('a');
+        project.href = '/index.html?review=project-agent-supervisor&actor=acct-supervisor&meetingApi=1&tab=projects';
+        project.textContent = '在项目页确认归类';
+        links.append(project);
+      }
+      if (result.new_task_id) {
+        const owner = document.createElement('p');
+        owner.textContent = '负责人：' + (result.assignee || '待分派');
+        links.append(owner);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '查看新增待办 #' + result.new_task_id;
+        Object.assign(button.dataset, {
+          projectTask: '', source: 'meeting', task: result.new_task_id,
+          project: result.project_id, actor: 'manager',
+        });
+        links.append(button);
+      }
+    } catch (error) {
+      status.textContent = error.message;
+      approve.disabled = reject.disabled = false;
+    } finally {
+      draft.disabled = false;
+      record.disabled = false;
+      file.disabled = false;
+    }
+  }
+  approve.onclick = () => decide(true);
+  reject.onclick = () => decide(false);
+</script>
+</body>
+</html>

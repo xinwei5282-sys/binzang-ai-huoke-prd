@@ -1,9 +1,16 @@
 (() => {
 
-  const tabs = {reports:'动态与汇报',stage:'阶段交付物',decisions:'审批与决策',archive:'企业大脑记录'};
+  const tabs = {reports:'动态与汇报',stage:'阶段交付物',decisions:'审批与决策',archive:'企业大脑记录',overview:'项目概览'};
   function roleFor(project) {
     const account=getCurrentWorkAccount();
     if (!canCurrentAccountAccessProject(project)) return null;
+    if (project.agentPilotSchedule) {
+      const pilot = window.projectAgentPilot;
+      const state = window.projectAgentPilotView.read();
+      if (!pilot.canAccess(state, account.id, project.id)) return null;
+      return pilot.manages(state, account.id, project.id) ? 'supervisor' :
+        account.id === pilot.roles.executive ? 'executive' : account.id === pilot.roles.department ? 'department' : 'employee';
+    }
     if (project.reportRecipients) return project.reportRecipients[account.projectRole]===account.id ? account.projectRole : null;
     return project.ownerAccountId===account.id ? account.projectRole : null;
   }
@@ -22,6 +29,10 @@
       }, downloadDeck};
   }
   function records(ctx) {
+    if (ctx.project.agentPilotSchedule) {
+      const pilot = window.projectAgentPilotView;
+      return pilot.archiveRecords(pilot.read(),ctx.accountId,ctx.project.id);
+    }
     const {state}=window.projectProgressDemo.summary(ctx.project);
     const stages=window.projectProgressDemo.stageMaterialRows(ctx.project,state).map(row=>({
       title:row.stage+' · '+row.name+' · '+row.version,
@@ -37,7 +48,7 @@
   }
   const entryKinds={
     report_feedback:'项目跟进反馈',report_submission:'汇报快照',report_decision:'领导决策',report_execution:'执行回执',report_verification:'复测签认',
-    report_acceptance:'验收记录',operating_brief:'经营会简报','project-material':'范围与物料',
+    report_acceptance:'验收记录',project_meeting:'会议纪要',operating_brief:'经营会简报','project-material':'范围与物料',
     'workflow-status':'流程状态','approved-material':'已确认物料','draft-material':'物料草稿',
     'approval-status':'商务批复状态',approval:'商务批复'
   };
@@ -56,10 +67,10 @@
       if (slot.dataset.flowSlot!==tab) {slot.replaceChildren();return;}
       if (tab==='stage') {slot.innerHTML=renderProjectDeliverables(project,ctx);return;}
       if (!ctx) {slot.innerHTML='<p class="mini">当前账号没有该项目的汇报与物料权限。</p>';return;}
-      if (tab==='reports') slot.innerHTML=(window.projectProgressDemo.isDelivered(project)?window.projectReportsDemo.render(ctx,'closed-reports'):window.projectReportsDemo.overview(ctx)+window.projectReportsDemo.render(ctx))+archive(ctx);
+      if (tab==='reports') slot.innerHTML=(project.agentPilotSchedule?'':window.projectProgressDemo.isDelivered(project)?window.projectReportsDemo.render(ctx,'closed-reports'):window.projectReportsDemo.overview(ctx)+window.projectReportsDemo.render(ctx))+archive(ctx);
       if (tab==='decisions') {
         if(!slot.hasAttribute('data-platform-approvals')){
-          slot.innerHTML=window.projectReportsDemo.render(ctx,'decisions');
+          slot.innerHTML=project.agentPilotSchedule?'':window.projectReportsDemo.render(ctx,'decisions');
           return;
         }
         const sources=ctx.evidence().filter(e=>e.kind==='approval');
@@ -77,6 +88,7 @@
   function tasks() {
     const account=getCurrentWorkAccount();
     return WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject).flatMap(project=>{
+      if (project.agentPilotSchedule) return [];
       const ctx=context(project), task=ctx && window.projectReportsDemo.pendingTask(ctx);
       return task?[{...task,id:'project-report-'+project.id,projectId:project.id,customerId:project.customerId,
         ownerAccountId:account.id,status:'pending'}]:[];

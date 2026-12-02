@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex 项目日报</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef4f6; color: #182e3a; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 820px; margin: auto; padding: 22px 16px 40px; }
+    section { margin: 14px 0; padding: 16px; background: #fff; border: 1px solid #d7e4e8; border-radius: 10px; }
+    h1 { font-size: 25px; margin: 14px 0; } h2 { font-size: 18px; margin: 0; }
+    label { display: grid; gap: 6px; margin: 12px 0; }
+    :is(input, select, textarea, button) { font: inherit; min-height: 44px; border-radius: 6px; }
+    :is(input, select, textarea) { width: 100%; min-width: 0; padding: 8px; border: 1px solid #a9bcc7; background: white; color: inherit; }
+    button { border: 0; padding: 8px 14px; background: #11558e; color: #fff; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; background: #edf4f8; }
+    .metrics dt { font-size: 14px; } .metrics dd { margin: 2px 0 0; font-weight: 650; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button.secondary { background: #e6eff5; color: #11558e; }
+    .report-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+    a { color: #11558e; } ul { padding-left: 18px; overflow-wrap: anywhere; } summary { cursor: pointer; }
+  </style>
+  <link rel="stylesheet" href="/assets/project-agent-mobile.css?v=3">
+</head>
+<body class="pa-pilot-tool">
+<main>
+  <header class="pilot-mobile-heading">
+    <a href="/index.html?review=project-agent-mobile&amp;meetingApi=1&amp;tab=report">返回日报</a>
+    <h1>Codex 项目日报</h1>
+  </header>
+  <form id="load">
+    <label>工作日期 <input id="date" type="date" required></label>
+    <div class="actions">
+      <button id="collect" value="draft">采集并生成日报</button>
+      <button id="published" value="published" class="secondary">查看已提交日报</button>
+    </div>
+  </form>
+  <p id="status" role="status"></p>
+  <div id="results"></div>
+</main>
+<template id="item">
+  <section>
+    <h2 data-project></h2>
+    <p data-employee></p>
+    <p data-summary class="report-body" hidden></p>
+    <dl class="metrics">
+      <div><dt>员工确认投入</dt><dd data-confirmed>待确认</dd></div>
+      <div><dt>Codex 运行时长</dt><dd data-seconds></dd></div>
+      <div><dt>会话与轮次</dt><dd data-turns></dd></div>
+      <div><dt>日志 Token 总量</dt><dd data-tokens></dd></div>
+    </dl>
+    <details>
+      <summary>会话来源</summary>
+      <ul data-source></ul>
+    </details>
+    <form data-confirm>
+      <label>日报草稿 <textarea data-notes rows="4" maxlength="3500" required></textarea></label>
+      <label>关联项目任务 <select data-task required></select></label>
+      <label>实际投入分钟数 <input data-minutes type="number" min="1" max="1440" step="1" required></label>
+      <button>确认日报及工时</button>
+    </form>
+    <p data-receipt role="status"></p>
+  </section>
+</template>
+<script>
+  const get = id => document.getElementById(id);
+  const date = get('date');
+  const status = get('status');
+  const results = get('results');
+  const options = new URLSearchParams(location.search);
+  date.value = options.get('date') || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  function hours(value) {
+    const parts = /^PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value);
+    if (!parts) return value;
+    return (Number(parts[1] || 0) * 60 + Number(parts[2] || 0) + Number(parts[3] || 0) / 60)
+      .toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' 分钟';
+  }
+  async function request(path, body) {
+    const response = await fetch('/pilot/api/' + path, body ? {
+      method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' },
+    } : undefined);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  }
+  function renderPublished(row) {
+    const root = document.createElement('section');
+    const title = document.createElement('h2');
+    title.textContent = row.project_name;
+    const meta = document.createElement('p');
+    meta.textContent = row.employee_name + ' · ' + row.task_name + ' · 确认投入 ' + hours(row.confirmed_hours);
+    const content = document.createElement('p');
+    content.className = 'report-body';
+    content.textContent = row.body;
+    root.append(title, meta, content);
+    return root;
+  }
+  function render(row, tasks) {
+    const root = get('item').content.firstElementChild.cloneNode(true);
+    const part = key => root.querySelector('[data-' + key + ']');
+    part('project').textContent = row.project_name;
+    part('employee').textContent = row.employee_name;
+    part('seconds').textContent = (row.seconds >= 60 ? (row.seconds / 60).toFixed(1) + ' 分钟' : row.seconds + ' 秒');
+    part('turns').textContent = row.session_count + ' 个会话 · ' + row.turn_count + ' 轮';
+    const cached = row.cached_tokens === null ? '' : '（缓存 ' + row.cached_tokens.toLocaleString() + '）';
+    part('tokens').textContent = row.tokens === null ? '未记录' : row.tokens.toLocaleString() + cached;
+    for (const source of row.sources) {
+      const li = document.createElement('li');
+      li.textContent = '会话 ' + source.session + ' · 轮次 ' + source.turn + (source.model ? ' · ' + source.model : '');
+      part('source').append(li);
+    }
+    if (row.confirmed_hours) {
+      part('confirmed').textContent = hours(row.confirmed_hours);
+      part('confirm').hidden = true;
+    }
+    const note = part('notes');
+    const task = part('task');
+    const minutes = part('minutes');
+    const button = part('confirm').querySelector('button');
+    note.value = row.notes;
+    if (row.confirmed_hours) {
+      part('summary').textContent = row.notes;
+      part('summary').hidden = false;
+    }
+    task.replaceChildren(new Option('选择关联任务', ''), ...tasks.map(item => new Option(item.subject, item.id)));
+    part('confirm').onsubmit = async event => {
+      event.preventDefault();
+      const payload = { date: row.date, employee: row.employee, project: row.project, digest: row.digest,
+        task: Number(task.value), minutes: Number(minutes.value), notes: note.value };
+      button.disabled = task.disabled = note.disabled = minutes.disabled = true;
+      part('receipt').textContent = '正在保存日报及工时…';
+      try {
+        const receipt = await request('codex-confirm', payload);
+        part('confirmed').textContent = hours(receipt.confirmed_hours);
+        part('confirm').hidden = true;
+        root.replaceWith(renderPublished({
+          ...row, body: receipt.body, task_name: receipt.task_name, confirmed_hours: receipt.confirmed_hours,
+        }));
+        status.textContent = '日报及工时已保存。';
+      } catch (error) {
+        part('receipt').textContent = error.message;
+      } finally {
+        button.disabled = task.disabled = note.disabled = minutes.disabled = false;
+      }
+    };
+    return root;
+  }
+  async function load(view) {
+    get('collect').disabled = get('published').disabled = date.disabled = true;
+    const published = view === 'published';
+    results.replaceChildren();
+    status.textContent = published ? '正在读取已提交日报…' : '正在读取已授权的 Codex 会话…';
+    try {
+      const path = published ? 'codex-reports' : 'codex-usage';
+      const data = await request(path + '?date=' + encodeURIComponent(date.value));
+      if (published) {
+        results.replaceChildren(...data.reports.map(renderPublished));
+        status.textContent = data.reports.length ? '' : '当天没有已提交的 Codex 日报。';
+      } else {
+        const drafts = data.rows.filter(row => !row.confirmed_hours);
+        const cards = drafts.map(row => render(row, data.tasks[row.project] || []));
+        let publishedCount = 0;
+        if (data.rows.some(row => row.confirmed_hours)) {
+          const history = await request('codex-reports?date=' + encodeURIComponent(date.value));
+          publishedCount = history.reports.length;
+          const confirmed = publishedCount ? history.reports.map(renderPublished) :
+            data.rows.filter(row => row.confirmed_hours).map(row => render(row, []));
+          cards.push(...confirmed);
+        }
+        results.replaceChildren(...cards);
+        status.textContent = drafts.length
+          ? '已按员工和项目生成日报草稿，请核对进展、关联任务和实际投入时间。'
+          : publishedCount ? '已读取当天提交的 Codex 日报。' :
+            cards.length ? '已登记工时，暂未读取到已提交日报。' : '当天没有映射到试点项目的 Codex 记录。';
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      get('collect').disabled = get('published').disabled = date.disabled = false;
+    }
+  }
+  get('load').onsubmit = event => {
+    event.preventDefault();
+    load(event.submitter?.value);
+  };
+  if (['draft', 'published'].includes(options.get('view'))) load(options.get('view'));
+</script>
+</body>
+</html>
