@@ -1,0 +1,54 @@
+{
+  "defaultFullCapture": "prototype/scripts/capture-v1-prototype.mjs",
+  "requiredFullCaptures": ["prototype/scripts/check-workspace-style.mjs"],
+  "focuses": {
+    "workspace-style": {
+      "tests": ["backoffice-design-system.test.mjs", "codex-workflow-automation.test.mjs"],
+      "capture": "prototype/scripts/check-workspace-style.mjs",
+      "requireBrowser": true
+    },
+    "enterprise-work-hub": {"tests":["enterprise-work-hub.test.mjs","project-lifecycle.test.mjs","project-item-task-linkage.test.mjs","workbench-project-progress.test.mjs","workbench-executive-actions.test.mjs","workbench-project-delay.test.mjs","workbench-gantt.test.mjs","workbench-calendar-week.test.mjs"],"capture":"prototype/scripts/capture-enterprise-work-hub.mjs"},
+    "enterprise-vi": {
+      "tests": [
+        "enterprise-cognition-vi-v1.test.mjs",
+        "enterprise-ai-operating-brain-prototype.test.mjs"
+      ],
+      "capture": "prototype/scripts/capture-enterprise-cognition-vi.mjs"
+    },
+    "diagnosis": {
+      "tests": [
+        "enterprise-diagnosis-v1.test.mjs",
+        "enterprise-brain-p0-gap.test.mjs"
+      ],
+      "capture": "prototype/scripts/capture-v1-prototype.mjs"
+    },
+    "knowledge": {
+      "tests": [
+        "knowledge-overview-intake-evidence.test.mjs",
+        "unified-knowledge-onboarding.test.mjs"
+      ],
+      "capture": "prototype/scripts/capture-knowledge-overview.mjs"
+    },
+    "content": {
+      "tests": [
+        "marketing-material-generation.test.mjs",
+        "commercial-workflows.test.mjs"
+      ],
+      "capture": "prototype/scripts/capture-moments-core.mjs"
+    },
+    "page-prd": {
+      "tests": [
+        "page-prd-drawer.test.mjs"
+      ],
+      "capture": "prototype/scripts/capture-page-prd-drawer.mjs"
+    },
+    "system-management": {
+      "tests": [
+        "ai-huoke-system-management.test.mjs",
+        "enterprise-ai-operating-brain-prototype.test.mjs",
+        "commercial-workflows.test.mjs"
+      ],
+      "capture": "prototype/scripts/capture-ai-huoke-system-management.mjs"
+    }
+  }
+}
