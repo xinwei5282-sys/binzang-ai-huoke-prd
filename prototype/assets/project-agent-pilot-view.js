@@ -3,6 +3,8 @@
 
   const demo = globalThis.projectAgentPilot;
   const caseOnly = globalThis.projectAgentMeetingCaseOnly === true;
+  const staticPreview = Boolean(globalThis.projectAgentStaticRequest);
+  const previewRequest = (path, options) => staticPreview && !options?.method ? globalThis.projectAgentStaticRequest(path) : fetch(path, options);
   const { roles, people, pilotId, existingId } = demo;
   const icons = {
     tasks: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -132,7 +134,7 @@
       '<div><h1 tabindex="-1" data-pa-heading>' + title + '</h1>' + (subtitle ? '<p>' + subtitle + '</p>' : '') + '</div>' + action + '</header>';
   }
   function referenceArt(name) {
-    return '<img class="pa-ref-art pa-ref-art-' + name + '" src="/assets/demo/meeting-workbench/' + name + '.png" alt="">';
+    return '<img class="pa-ref-art pa-ref-art-' + name + '" src="assets/demo/meeting-workbench/' + name + '.png" alt="">';
   }
 
   function referenceStats(items) {
@@ -503,7 +505,7 @@
     }
   }
 
-  const liveReportEnabled = () => new URLSearchParams(location.search).get('meetingApi') === '1' && !leader(actor);
+  const liveReportEnabled = () => (staticPreview || new URLSearchParams(location.search).get('meetingApi') === '1') && !leader(actor);
 
   const liveReportDraftKey = (date, account = actor) => 'pilot-live-report/' + (caseOnly ? 'meeting-case/' + account + '/' : '') + date;
 
@@ -527,7 +529,7 @@
       if (saved) return;
       const account = actor;
       try {
-        const response = await fetch('/pilot/api/meeting-report-draft?actor=' + workflowActor(account));
+        const response = await previewRequest('/pilot/api/meeting-report-draft?actor=' + workflowActor(account));
         if (!response.ok) return;
         const { draft } = await response.json();
         if (button.isConnected && actor === account) setReportBadge(button, draft?.date === date && Boolean(draft.text));
@@ -596,7 +598,7 @@
     const reportAccount = actor;
 
     async function request(path, body, unavailable) {
-      const response = await fetch(path, body ? {
+      const response = await previewRequest(path, body ? {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       } : undefined);
       if (response.status === 503 && unavailable) return unavailable;
@@ -617,7 +619,7 @@
         (pendingCount ? '待确认' : published.childElementCount ? '已提交' : '待填写');
       add.disabled = loading || !date.value || !(projects.length || (caseOnly && reportTasks.some(task => task.project_hint)));
       save.disabled = loading || !date.value || (!active.length && !manual.childElementCount);
-      submit.disabled = loading || !date.value || !pendingCount;
+      submit.disabled = staticPreview || loading || !date.value || !pendingCount;
       if (caseOnly) {
         find('add-project').disabled = add.disabled;
         add.hidden = Boolean(count || manual.childElementCount);
@@ -866,7 +868,7 @@
     }, true);
     form.onsubmit = async event => {
       event.preventDefault();
-      if (loading) return;
+      if (staticPreview || loading) return;
       const rows = manualValues();
       if (rows.some(row => !row.projectId) || active.some(({ card }) => !card.querySelector('textarea').value.trim())) {
         setStatus(rows.some(row => !row.projectId) ? '请先在项目页确认项目归类，再提交日报。' : '请核对工作进展。');
@@ -1056,8 +1058,9 @@
     if (caseOnly) {
       const modeUrl = mode => '/pilot/meeting?mode=' + mode + '&amp;actor=' + encodeURIComponent(actor);
       return referenceHeading('录音', '录音转写，沉淀项目纪要', 'record') + '<div data-pa-record-stats></div>' +
-        '<div class="pa-record-entry"><a class="btn pri" href="' + modeUrl('record') + '">' + icon('record') + '开始录音</a>' +
-        '<a class="btn" href="' + modeUrl('upload') + '">上传音频</a></div>' +
+        (staticPreview ? '<p class="pa-muted">静态预览可回听示例录音、查看纪要。</p>' :
+          '<div class="pa-record-entry"><a class="btn pri" href="' + modeUrl('record') + '">' + icon('record') + '开始录音</a>' +
+          '<a class="btn" href="' + modeUrl('upload') + '">上传音频</a></div>') +
         '<section class="pa-record-library" aria-labelledby="paRecordLibraryTitle"><header class="pa-ref-list-heading"><h2 id="paRecordLibraryTitle">录音记录</h2>' +
         '</header>' +
         '<div data-pa-meeting-tasks data-pa-meeting-record></div>' +
@@ -1151,7 +1154,7 @@
   }
   function managerProjects(state, view) {
     if (caseOnly) {
-      const canCreate = manager(actor) || actor === roles.business;
+      const canCreate = !staticPreview && (manager(actor) || actor === roles.business);
       const create = canCreate ? '<button type="button" class="btn" data-manual-project-toggle aria-haspopup="dialog">新建项目</button>' : '';
       const editor = canCreate ? '<dialog class="pa-project-create-dialog pa-new-project-dialog" aria-labelledby="paCreateProjectHeading">' +
         '<form class="pa-report-editor" data-manual-project><header><span class="pa-ref-project-icon">' + icon('project') +
@@ -1434,7 +1437,7 @@
       save.disabled = !profile.editable;
     };
     const request = async (url, options) => {
-      const response = await fetch(url, options);
+      const response = await previewRequest(url, options);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '项目信息暂不可用。');
       return data;
@@ -1486,7 +1489,7 @@
     const drafts = panel.querySelector('[data-knowledge-drafts]');
     let loaded = false;
     async function read(path) {
-      const response = await fetch(path);
+      const response = await previewRequest(path);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || '暂时无法读取资料。');
       return result;
@@ -1651,7 +1654,7 @@
       }
     }
     try {
-      const response = await fetch('/pilot/api/meeting-tasks?actor=' + encodeURIComponent(role));
+      const response = await previewRequest('/pilot/api/meeting-tasks?actor=' + encodeURIComponent(role));
       if (!response.ok) throw new Error('会议待办暂不可用。');
       const { tasks, projects, meeting_record: record } = await response.json();
       if (!host.isConnected) return;
@@ -1674,7 +1677,7 @@
             escape(task.meeting_title) + '</strong>' + (meta.length ? '<small>' + escape(meta.join(' · ')) + '</small>' : '') +
             '<small class="pa-ref-record-ready">' + icon('check') + '转写完成</small></span></button>' +
             (task.audio_url ? '<button type="button" class="pa-ref-audio-toggle" aria-label="播放录音" data-audio-toggle>' +
-              '<img src="/assets/demo/meeting-workbench/play.png" alt=""></button><audio preload="none" src="' + escape(task.audio_url) + '" data-reference-audio></audio>' : '') +
+              '<img src="assets/demo/meeting-workbench/play.png" alt=""></button><audio preload="none" src="' + escape(task.audio_url) + '" data-reference-audio></audio>' : '') +
             '<button type="button" class="pa-ref-record-more" aria-label="查看会议纪要"' + trigger + '>' + icon('next') + '</button></article>';
         }).join('');
         if (meetings.length) host.parentElement.querySelector('[data-pa-meeting-empty]')?.remove();
@@ -1726,7 +1729,7 @@
         const renderGroups = groupList => groupList.map(({ name, existing, items }) => {
           const projectId = existing?.id ?? items.find(task => !task.needs_project)?.project;
           const openInfo = projectId && projectId === newInfoProject;
-          const editable = role === 'manager' || role === 'business';
+          const editable = !staticPreview && (role === 'manager' || role === 'business');
           const info = projectId ? '<button class="btn" type="button" data-open-project-info aria-haspopup="dialog">' +
             '<strong>项目信息</strong><span>' + (editable ? '编辑项目信息' : '查看') + '</span>' + icon('next') + '</button>' +
             '<dialog class="pa-project-create-dialog pa-project-content-dialog" data-project-info="' + escape(projectId) + '"' +
@@ -1744,7 +1747,7 @@
             '<dialog class="pa-project-create-dialog pa-project-content-dialog" data-project-knowledge="' + escape(projectId) + '" aria-label="项目知识库">' +
             '<header><h2>项目知识库</h2><button class="btn" type="button" data-close-project-dialog>关闭</button></header>' +
             '<div class="pa-project-knowledge-body">' +
-            (role === 'manager' || role === 'business' ? '<form><label>上传历史资料<input type="file" name="documents" multiple ' +
+            (editable ? '<form><label>上传历史资料<input type="file" name="documents" multiple ' +
               'accept=".txt,.md,.pdf,.docx" required></label><small>TXT、Markdown、文字版 PDF 或 DOCX，单份不超过 8 MB。</small>' +
               '<button class="btn pri" type="submit">上传到项目知识库</button></form>' : '') +
             '<p role="status" aria-live="polite"></p><div data-knowledge-documents></div><div data-knowledge-drafts></div></div>' +

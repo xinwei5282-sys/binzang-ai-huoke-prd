@@ -155,7 +155,7 @@
     document.body.append(dialog);
     dialog.showModal();
     try {
-      const response = await fetch('/pilot/api/project-task?' + query);
+      const response = await (globalThis.projectAgentStaticRequest || fetch)('/pilot/api/project-task?' + query);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '暂时无法读取任务。');
       if (meetingTitle) {
