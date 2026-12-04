@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>礼承获客 · 运营后台（精简版）</title>
+<title>云家族 · 平台运营后台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -145,23 +145,23 @@ textarea{resize:vertical;line-height:1.6}
   .toolbar input,.toolbar select{flex:1 1 auto;min-width:120px}
 }
 </style>
-</head>
+<style>.pg-option{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer}.pg-option input{accent-color:var(--brand);margin-top:4px}.pg-option small{display:block;color:var(--ink-3);margin-top:3px}.pg-links{display:flex;gap:18px;margin:12px 0}.pg-links a{color:var(--brand)}#pgState{margin:10px 0}</style><link rel="stylesheet" href="platform.css"></head>
 <body>
 <!-- LOGIN -->
 <div class="login" id="login">
   <div class="lpanel">
-    <div class="lbrand"><div class="mk">运</div><div><b>礼承获客 · 运营后台</b><small>OPERATOR · 内部</small></div></div>
-    <div class="lhero"><h1>开通账号、配置套餐、<br>维护合规词库</h1>
-      <p>商家端自助生产内容，运营后台管住开通与合规基线（精简版）</p></div>
+    <div class="lbrand"><div class="mk">运</div><div><b>云家族 · 平台运营</b><small>OPERATOR · 内部</small></div></div>
+    <div class="lhero"><h1>企业 AI 平台<br>运营工作台</h1>
+      <p>按行业配置服务，管理商家订阅与智能体调用。</p></div>
     <ul class="lfeat">
       <li>✓ 商家无注册，账号由此开通</li>
       <li>✓ 套餐与配额统一配置</li>
-      <li>✓ 殡葬合规词库版本化下发</li>
+      <li>✓ 按调用编号追踪异常</li>
     </ul>
-    <div class="lfoot">© 2026 礼承获客 · 仅限内部团队 · 演示原型</div>
+    <div class="lfoot">© 2026 云家族 · 仅限内部团队 · 演示原型</div>
   </div>
   <div class="lform"><div class="lcard">
-    <h2>运营登录</h2><div class="lsub">内部团队账号</div>
+    <h2>运营登录</h2><div class="lsub">本地演示账号已填好</div>
     <div class="field"><label>账号</label><input class="inp" value="ranwei@licheng.ai"></div>
     <div class="field"><label>密码</label><input class="inp" type="password" value="demo1234"></div>
     <div class="lrow"><label class="lcheck"><input type="checkbox" checked> 记住登录</label></div>
@@ -172,26 +172,33 @@ textarea{resize:vertical;line-height:1.6}
 
 <div class="app">
   <aside class="rail">
-    <div class="brand"><div class="mk">运</div><div><b>礼承 · 运营后台</b><small>殡葬 SaaS · 精简版</small></div></div>
+    <div class="brand"><div class="mk">运</div><div><b>云家族 · 平台运营</b><small>企业 AI 开放平台</small></div></div>
     <nav class="nav" id="nav">
-      <div class="grp">运营</div>
+      <div class="grp">工作台</div><a href="#overview" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>运营总览</a><div class="grp">商家与订阅</div>
       <a data-v="tenants" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21V8l9-5 9 5v13M9 21v-6h6v6"/></svg>账号开通</a>
-      <a data-v="packages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M3 16l9 5 9-5"/></svg>套餐配置</a>
+      <a href="#channels" data-v="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4H6v4m6-4h6v4"/></svg>渠道代开</a><a data-v="packages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M3 16l9 5 9-5"/></svg>套餐配置</a>
+<div class="grp">能力与交付</div><a href="#industries" data-v="industries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h8l2 2h8v12H3z M7 13h10"/></svg>行业包与 SOP</a><a href="#catalog" data-v="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 5l9-3 9 3-9 4z M3 11l9 4 9-4 M3 17l9 4 9-4"/></svg>功能目录</a><a href="#agents" data-v="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16v13H4z M12 7V3 M8 12h2 M14 12h2 M9 16h6"/></svg>Agent 运营</a><div class="grp">接入与监控</div><a href="#connections" data-v="connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 8h6v8H3z M15 8h6v8h-6z M9 12h6"/></svg>数据与开放接口</a><a href="#audit" data-v="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5"/></svg>调用与审计</a><details class="oldnav"><summary>既有行业配置</summary>
       <a data-v="videocfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="14" height="16" rx="2"/><path d="M16 9l6-3v12l-6-3z"/></svg>视频生成配置</a>
       <a data-v="prompts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 8h10M7 12h6M5 3h14a2 2 0 012 2v10a2 2 0 01-2 2H9l-4 4z"/></svg>提示词管理</a>
       <a data-v="modelcfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 00-1.7-1l-.3-2.5h-4l-.3 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.5 2 1.5a7 7 0 000 2l-2 1.5 2 3.5 2.4-1a7 7 0 001.7 1l.3 2.5h4l.3-2.5a7 7 0 001.7-1l2.4 1 2-3.5-2-1.5a7 7 0 00.1-1z"/></svg>模型参数</a>
       <a data-v="lexicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h7M8 11h5"/></svg>合规词库</a>
-    </nav>
+    </details></nav>
     <div class="foot" data-act="logout" style="cursor:pointer"><div class="av">蔚</div><div>蔚然 · 超级管理员</div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;margin-left:auto;stroke-width:1.7"><path d="M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/></svg></div>
   </aside>
 
   <div class="main">
     <header class="top">
-      <button class="btn gho navtog" data-act="navtog" style="padding:6px 9px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <button class="btn gho navtog" aria-label="打开导航" data-act="navtog" style="padding:6px 9px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <h1 id="ptitle">账号开通</h1><span class="crumb" id="pcrumb">客户租户</span><span class="spacer"></span>
-      <span class="co" data-act="toast" data-msg="行业固定：殡葬（V1 不做多行业切换）">殡葬 · V1 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span class="env-label"><i></i>本地演示环境</span>
     </header>
 
+<section class="page ops-page" data-p="overview"></section>
+<section class="page ops-page" data-p="industries"></section>
+<section class="page ops-page" data-p="channels"></section><section class="page ops-page" data-p="catalog"></section>
+<section class="page ops-page" data-p="agents"></section>
+<section class="page ops-page" data-p="connections"></section>
+<section class="page ops-page" data-p="audit"></section>
     <!-- ===================== 账号开通 ===================== -->
     <section class="page show" data-p="tenants">
       <div class="lead"><div><div class="t">账号开通</div><div class="s">商家端无自助注册 · 客户由这里开公司账号、配套餐、建管理员</div></div>
@@ -335,6 +342,9 @@ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const titles={tenants:['账号开通','客户租户'],packages:['套餐配置','计费'],videocfg:['视频生成配置','模板 + 供应商 + 计费'],prompts:['提示词管理','生成类提示词 · 运营维护下发'],modelcfg:['模型参数','按场景 × 按商户配置'],lexicon:['合规词库 / 规则集','合规']};
 
 function go(v){
+  if (!titles[v]) v='overview';
+  if (location.hash !== '#'+v) history.replaceState(null,'','#'+v);
+  window.platformOps?.render(v);
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   $$('.page').forEach(p=>p.classList.toggle('show',p.dataset.p===v));
   if(titles[v]){$('#ptitle').textContent=titles[v][0];$('#pcrumb').textContent=titles[v][1];}
@@ -346,7 +356,7 @@ $$('#nav a').forEach(a=>a.addEventListener('click',()=>go(a.dataset.v)));
 function toast(msg,type){
   const ic={ok:'M20 6L9 17l-5-5',warn:'M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z',dng:'M18 6L6 18M6 6l12 12'}[type]||'M12 8v.01M11 12h1v4h1';
   const t=document.createElement('div');t.className='toast '+(type||'');
-  t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+ic+'"/></svg>'+msg;
+  t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+ic+'"/></svg>';t.append(document.createTextNode(msg));
   $('#toasts').appendChild(t);setTimeout(()=>{t.style.opacity=0;t.style.transform='translateX(24px)';t.style.transition='.3s';setTimeout(()=>t.remove(),300);},2600);
 }
 function overlay(msg,ms,cb){$('#ovlTxt').textContent=msg;$('#ovl').classList.add('show');setTimeout(()=>{$('#ovl').classList.remove('show');cb&&cb();},ms||1300);}
@@ -415,19 +425,30 @@ document.addEventListener('click',e=>{
     case 'reset-model':{const tr=el.closest('tr');tr.querySelector('.mc-src').innerHTML='<span class="bdg mut np">继承默认</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">覆盖</button>';toast('已重置为平台默认','warn');}break;
     case 'navtog':{const r=$('.rail');if(r)r.classList.toggle('open');const m=$('.navmask');if(m)m.classList.toggle('show');}break;
     case 'toast': toast(el.dataset.msg,el.dataset.type);break;
-    case 'do-login': $('#login').style.display='none';go('tenants');toast('登录成功','ok');break;
+    case 'do-login': $('#login').style.display='none';go(location.hash.slice(1)||'overview');toast('登录成功','ok');break;
     case 'logout': $('#login').style.display='grid';break;
-    case 'new-tenant': modal('开通新公司',
-      '<div class="split"><div class="field"><label>公司名 <span class="req">*</span></label><input class="inp" id="ntName" placeholder="如：松鹤堂礼仪"></div><div class="field"><label>行业</label><input class="inp" value="殡葬（固定）" disabled style="color:var(--ink-3)"></div></div>'+
-      '<div class="split"><div class="field"><label>套餐 <span class="req">*</span></label><select class="inp" id="ntPkg"><option>标准版</option><option>旗舰版</option></select></div><div class="field"><label>到期时间</label><input class="inp" value="2027-06-25"></div></div>'+
+    case 'new-tenant': {const pending=el.closest('#tenantTbl tbody tr');modal('开通新公司',
+      '<div class="split"><div class="field"><label>公司名 <span class="req">*</span></label><input class="inp" id="ntName" placeholder="企业名称"></div><div class="field"><label>行业</label><select class="inp" id="ntIndustry"><option>大健康</option><option>殡葬服务</option><option>通用企业服务</option></select></div></div>'+
+      '<div class="split"><div class="field"><label>套餐 <span class="req">*</span></label><select class="inp" id="ntPkg"><option>标准版</option><option>旗舰版</option></select></div><div class="field"><label>到期时间</label><input class="inp" type="date" id="ntExpiry" value="2027-06-25"></div></div>'+
       '<div class="split"><div class="field"><label>管理员姓名 <span class="req">*</span></label><input class="inp" id="ntAdmin" placeholder="老板姓名"></div><div class="field"><label>管理员账号（手机）</label><input class="inp" id="ntPhone" placeholder="138…"></div></div>'+
-      '<div class="field" style="margin:0"><label>初始密码</label><div style="display:flex;gap:8px"><input class="inp" id="ntPwd" value="Lc@2026xZ"><button class="btn" data-act="gen-pwd">重新生成</button></div></div>',
-      '生成账号并下发',()=>{
+      '<div class="field"><label>开户后配置</label><select class="inp" id="ntNext"><option value="project">项目管理能力</option><option value="industry">所选行业业务包</option></select></div><div class="field" style="margin:0"><label>初始密码</label><div style="display:flex;gap:8px"><input class="inp" id="ntPwd" value="Lc@2026xZ"><button class="btn" data-act="gen-pwd">重新生成</button></div></div>',
+      '开通账号并配置能力',()=>{
         const nm=($('#ntName').value||'').trim()||'新公司',pkg=$('#ntPkg').value,admin=($('#ntAdmin').value||'').trim()||'管理员',phone=($('#ntPhone').value||'').trim()||'—';
+        if (!$('#ntName').value.trim() || !$('#ntAdmin').value.trim()) {toast('请填写公司名和管理员姓名','warn');return;}
+        const expiry=$('#ntExpiry').value;
+        if (!expiry || expiry < new Date().toLocaleDateString('sv-SE')) {toast('请选择有效的到期时间','warn');return;}
         const tr=document.createElement('tr');
-        tr.innerHTML='<td><b class="tt">'+nm+'</b><div class="tm">新开通</div></td><td><span class="bdg '+(pkg==='旗舰版'?'brd':'mut')+' np">'+pkg+'</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">1</td><td class="tm num-c">'+phone+'</td><td class="tm num-c">2027-06-25</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td>';
-        $('#tenantTbl tbody').prepend(tr);closeModal();toast('已开通「'+nm+'」并下发登录凭证（管理员 '+admin+'）','ok');
-      });break;
+        if (!window.platformOps.acceptSource(tr)) return;
+        tr.dataset.industry=$('#ntIndustry').value;tr.dataset.next=$('#ntNext').value;
+        if (pending) tr.dataset.tenantId=pending.dataset.tenantId;
+        tr.innerHTML='<td><b class="tt"></b><div class="tm">新开通</div></td><td><span class="bdg '+(pkg==='旗舰版'?'brd':'mut')+' np">'+pkg+'</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">1</td><td class="tm num-c"></td><td class="tm num-c">2027-06-25</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td>';
+        tr.querySelector('.tt').textContent=nm;tr.cells[4].textContent=phone;tr.cells[5].textContent=expiry;
+        if (pending) pending.replaceWith(tr); else $('#tenantTbl tbody').prepend(tr);
+        closeModal();toast('已开通「'+nm+'」的演示账号，请配置项目能力','ok');
+      });
+      window.platformOps.openingSource();
+      if(pending){$('#ntName').value=pending.querySelector('.tt').textContent;$('#ntIndustry').value=pending.dataset.industry||'殡葬服务';$('#ntIndustry').dispatchEvent(new Event('change'));}
+    }break;
     case 'gen-pwd': if($('#ntPwd')){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];$('#ntPwd').value='Lc@'+s;toast('已生成新密码');}break;
     case 'toggle-tenant':{const tr=el.closest('tr'),b=tr.querySelector('.bdg.ok,.bdg.mut,.bdg.dng');
       if(el.textContent.includes('停用')){if(b){b.className='bdg mut np';b.textContent='已停用';}el.textContent='启用';toast('已停用该租户','warn');}
@@ -446,6 +467,7 @@ document.addEventListener('click',e=>{
       '加入 v13 草稿',()=>{
         const w=($('#awWord').value||'').trim()||'新词条',cat=$('#awCat').value,risk=$('#awRisk').value,fix=($('#awFix').value||'').trim()||'—';
         const rc=risk==='高'?'dng':(risk==='中'?'warn':'mut');
+        if (!$('#ntName').value.trim() || !$('#ntAdmin').value.trim()) {toast('请填写公司名和管理员姓名','warn');return;}
         const tr=document.createElement('tr');
         tr.innerHTML='<td><b class="tt">'+w+' <span class="bdg brd np">v13 新增</span></b></td><td><span class="bdg '+rc+' np">'+cat+'</span></td><td class="tm">全文</td><td class="tm">'+fix+'</td><td><span class="bdg '+rc+' np">'+risk+'</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑词条（演示）">编辑</button><button class="btn sm gho dng" data-act="del-word">删除</button></td>';
         $('#lexTbl tbody').prepend(tr);closeModal();toast('已加入 v13 草稿，发布后下发','ok');
@@ -461,12 +483,13 @@ document.addEventListener('click',e=>{
       '<div class="field" style="margin:0"><label>预估成本/条</label><input class="inp" id="ntpCost" placeholder="¥（按各段单价估）"></div>'+
       '<div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01"/></svg><span>文生视频段最贵，建议 ≤1；商家端按此模板逐段生成。</span></div>',
       '上架模板',()=>{const nm=($('#ntpName').value||'').trim()||'新模板',ty=$('#ntpType').value.startsWith('纯')?'纯 AI':'挂素材',seg=($('#ntpSeg').value||'').trim(),cost=($('#ntpCost').value||'').trim()||'≈¥—';
+        if (!$('#ntName').value.trim() || !$('#ntAdmin').value.trim()) {toast('请填写公司名和管理员姓名','warn');return;}
         const tr=document.createElement('tr');
-        tr.innerHTML='<td><b class="tt">'+nm+'</b></td><td><span class="bdg '+(ty==='挂素材'?'brd':'mut')+' np">'+ty+'</span></td><td class="tm">'+seg+'</td><td class="num-c">'+cost+'</td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="play-demo">▶ 案例</button><button class="btn sm gho" data-act="toast" data-msg="上传/替换案例视频（演示）">案例上传</button><button class="btn sm gho" data-act="toast" data-msg="编辑模板（演示）">编辑</button></td>';
+        tr.innerHTML='<td><b class="tt"></b></td><td><span class="bdg '+(ty==='挂素材'?'brd':'mut')+' np">'+ty+'</span></td><td class="tm">'+seg+'</td><td class="num-c">'+cost+'</td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="play-demo">▶ 案例</button><button class="btn sm gho" data-act="toast" data-msg="上传/替换案例视频（演示）">案例上传</button><button class="btn sm gho" data-act="toast" data-msg="编辑模板（演示）">编辑</button></td>';
         $('#tplTbl tbody').prepend(tr);closeModal();toast('已上架内置模板「'+nm+'」，商家端可选用','ok');});break;
     case 'pub-lexicon': modal('发布合规词库 v13','即将把 <b>v13</b>（+3 词 / 改2 词）发布并<b>下发到全部租户</b>，立即生效于商家端生成 / 导出预审。<br><br>此操作可回滚至 v12。','确认发布并下发',()=>{closeModal();overlay('正在下发 v13 到全部租户…',1400,()=>toast('合规词库 v13 已发布并下发全租户','ok'));});break;
   }
 });
 </script>
-</body>
+<script src="project-entitlements.js"></script><script src="project-opening.js"></script><script src="platform.js"></script></body>
 </html>

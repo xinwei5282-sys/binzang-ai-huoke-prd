@@ -534,3 +534,5 @@ body.pa-mobile-open #projectAgentMobile [data-pa-meeting-tasks][data-pa-meeting-
 #projectAgentMobile .pa-knowledge-suggestions { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 #projectAgentMobile .pa-knowledge-suggestion { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
 #projectAgentMobile .pa-knowledge-suggestion > label:first-child { display: flex; align-items: center; gap: 8px; }
+
+.pa-granted-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;color:#36455d}.pa-granted-tools details{background:white;border:1px solid #dae0e8;border-radius:8px;padding:7px 10px;font-size:13px}.pa-granted-tools summary{cursor:pointer;font-weight:600}.pa-granted-tools p{max-width:32em;margin:8px 0 0;line-height:1.5}

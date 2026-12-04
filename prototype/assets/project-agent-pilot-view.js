@@ -109,6 +109,35 @@
     }
   }
 
+  const grants = window.projectGrant;
+  const hasFeature = key => grants.allows(grants.pilot, key);
+  function requireFeature(key) {
+    if (!hasFeature(key)) throw new Error('本企业未开通' + grants.catalog.find(([id]) => id === key)[1] + '。');
+  }
+  function requireOperation(action, values = {}) {
+    requireFeature('base');
+    if (['start-record','upload-record','finish-record','save-recording','retry-recording','publish-meeting'].includes(action)) requireFeature('extract');
+    if (action === 'publish-meeting' && String(values.action || '').trim()) requireFeature('write');
+  }
+  function assistantTools(account) {
+    const info = [];
+    const view = demo.forActor(read(), account);
+    if (hasFeature('analysis')) {
+      const late = view.tasks.filter(task => task.due && task.due < day() && task.status !== 'done');
+      info.push('<details><summary>项目经营分析</summary><p>当前可见任务 ' + view.tasks.length + ' 项，已完成 ' +
+        view.tasks.filter(task=>task.status==='done').length + ' 项，逾期未完成 ' + late.length + ' 项。</p></details>');
+    }
+    if (hasFeature('report')) {
+      const own = view.tasks.filter(task=>task.owner===account);
+      info.push('<details><summary>日报辅助 · 查看草稿</summary><p>' + (own.length ? own.slice(0,4).map(task =>
+        escape(task.title) + '（' + (task.status==='done'?'已完成':'待跟进') + '）').join('、') : '当前账号没有可用于整理日报的任务。') + '</p></details>');
+    }
+    return info.length ? '<div class="pa-granted-tools">' + info.join('') + '</div>' : '';
+  }
+  window.addEventListener('storage', event => {
+    if ((event.key===null || event.key===grants.prefix+grants.pilot) && new URLSearchParams(location.search).get('review')?.startsWith('project-agent-')) location.reload();
+  });
+
   function read() {
     const raw = localStorage.getItem(demo.key);
     if (raw) {
@@ -117,6 +146,7 @@
     return memoryState ||= demo.seed();
   }
   function act(type, values = {}, account = mobile ? actor : bridge.account()) {
+    requireOperation(type, values);
     const state = demo.apply(read(), { actor: account, type, ...values });
     localStorage.setItem(demo.key, JSON.stringify(state));
     bridge?.sync?.(state);
@@ -505,7 +535,7 @@
     }
   }
 
-  const liveReportEnabled = () => (staticPreview || new URLSearchParams(location.search).get('meetingApi') === '1') && !leader(actor);
+  const liveReportEnabled = () => hasFeature('report') && (staticPreview || new URLSearchParams(location.search).get('meetingApi') === '1') && !leader(actor);
 
   const liveReportDraftKey = (date, account = actor) => 'pilot-live-report/' + (caseOnly ? 'meeting-case/' + account + '/' : '') + date;
 
@@ -1071,6 +1101,7 @@
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
     const integration = live ? '<div class="pa-mobile-strip"><span>演示录音台</span>' +
       '<a href="/pilot/meeting">录音与纪要联调</a></div>' : '';
+    if (!hasFeature('extract')) return heading('会议录音') + section('会议与资料提取未开通', '手工项目与任务仍可使用。');
     return heading('会议录音') + integration +
       '<section class="pa-record"><div class="pa-rec-icon">' + icon('record') + '</div><b class="pa-timer" id="paTimer">' + timerText(active ? counter() : 0) + '</b>' +
       (active ? '<p>' + (recording.started ? '模拟录音中' : '已暂停') + '</p>' : '') + '<div class="pa-actions">' +
@@ -1102,7 +1133,7 @@
     return title + form('publish-meeting', item.id,
       area('会议纪要', 'summary', '会上确认测试环境账号可用后，恢复接口联调。') +
       meetingAudio(item) + '<p class="pa-muted">演示转写 · 会上确认测试账号可用后恢复联调。</p>' +
-      input('行动项（选填）', 'action', '验证测试账号并恢复联调', 'text', false) +
+      (hasFeature('write') ? input('行动项（选填）', 'action', '验证测试账号并恢复联调', 'text', false) : '<p class="pa-muted">仅保存会议纪要；AI 建单与回写尚未开通。</p>') +
       select('归入任务', 'task', { '': '新建行动项', ...choices }, '', false) +
       select('负责人', 'owner', memberOptions(state, item.project), roles.tester) +
       input('截止时间', 'due', demo.shiftDay(day(), 1), 'date', false) + footer('确认并发布'));
@@ -1554,6 +1585,7 @@
         const submit = review.querySelector('[type=submit]');
         submit.disabled = true;
         try {
+          requireFeature('write');
           const response = await fetch('/pilot/api/project-knowledge-confirm', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ actor: role, project: Number(project), draft_id: result.draft_id, tasks }),
@@ -1591,6 +1623,7 @@
       try {
         for (const file of files) {
           try {
+            requireFeature('extract');
             const response = await fetch('/pilot/api/project-knowledge', {
               method: 'POST', body: file, headers: {
                 'X-Project-Id': project, 'X-Project-Actor': role, 'X-File-Name': encodeURIComponent(file.name),
@@ -1986,6 +2019,7 @@
         (new URLSearchParams(location.search).get('meetingApi') === '1'
           ? '<a href="/pilot/workflow?actor=' + workflowActor(actor) + '">项目管理联调</a>'
           : '<a href="?review=home">PC 工作台</a>') + '</div>' : '') +
+      ((panel === 'projects' || panel === 'tasks') && actor ? assistantTools(actor) : '') +
       (notices ? '<div class="pa-message" role="status">' + icon('check') + escape(notices) + '</div>' : '') +
       content + '</main>' + (!actor || back || editable || leader(actor) ? '' : mobileNav(state));
     loadPlayer(stateRoot());
@@ -2000,6 +2034,7 @@
   }
 
   function workItems(state, account) {
+    if (!hasFeature('base')) return [];
     if (!state.active) return [];
     const view = demo.forActor(state, account);
     const prefix = (type, item, owner, status, label) => ({
@@ -2047,14 +2082,14 @@
     if (!host || !bridge) return;
     const account = bridge.account();
     const state = read();
-    host.hidden = !people[account];
+    host.hidden = !people[account] || !hasFeature('base');
     if (host.hidden) { host.innerHTML = ''; return; }
     const mobileLink = '?review=' + (manager(account) || leader(account) ? 'project-agent-supervisor' : 'project-agent-mobile') + '&amp;actor=' + encodeURIComponent(account);
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
     host.innerHTML = '<a class="btn" href="' + mobileLink + (live ? '&amp;meetingApi=1' : '') + '">移动端</a>' +
       (live ? '<a class="btn" href="/pilot/workflow?actor=' + workflowActor(account) + '">' + (account === roles.business ? '新建项目' : '项目管理联调') + '</a><a class="btn" href="/pilot/codex-time">Codex 使用与项目工时</a><a class="btn" href="/pilot/tasks">OpenProject 项目任务</a>' : '') +
       '<button class="btn" type="button" data-act="open-page-prd" data-page-prd-route="project-agent-technology" aria-controls="pagePrdDrawer" aria-expanded="false">技术选型方案</button>' +
-      (!state.active ? btn('载入项目演示', 'activate-desk') : '');
+      (!state.active ? btn('载入项目演示', 'activate-desk') : '') + assistantTools(account);
   }
 
   function renderProjectPane() {
@@ -2063,6 +2098,12 @@
     const state = read();
     const account = bridge.account();
     const view = demo.forActor(state, account);
+    if (!hasFeature('base')) {
+      for (const section of [host, document.querySelector('#projectAgentDecision'), document.querySelector('#projectAgentReports')]) {
+        if (section) { section.hidden = true; section.replaceChildren(); }
+      }
+      return;
+    }
     const projectId = host.dataset.paProject;
     const decisionHost = document.querySelector('#projectAgentDecision');
     if (decisionHost) {
@@ -2116,6 +2157,7 @@
   }
 
   function openDesk(action, id) {
+    if (!hasFeature('base')) return;
     const drawer = document.querySelector('#projectAgentDrawer');
     const state = read();
     const account = bridge.account();
@@ -2151,6 +2193,7 @@
   }
 
   function activateDesktop() {
+    if (!hasFeature('base')) return;
     if (!read().active) act('activate');
     update();
   }
@@ -2189,6 +2232,7 @@
     const values = Object.fromEntries(new FormData(formNode));
     const account = mobile ? actor : bridge.account();
     try {
+      requireOperation(type, values);
       const fields = { ...values, id, task: values.task || id };
       if (type === 'publish-project-brief') fields.project = id;
       if (type === 'submit-report') {
@@ -2345,6 +2389,7 @@
     const id = control.dataset.ref;
     notices = '';
     try {
+      requireOperation(action);
       if (action === 'choose-report-files') control.closest('[data-report-row-key]').querySelector('[data-pa-report-files]').click();
       else if (action === 'view-report-file') openReportFile(id);
       else if (action === 'clear-report-history-date') {

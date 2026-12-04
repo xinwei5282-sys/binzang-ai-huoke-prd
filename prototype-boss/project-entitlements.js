@@ -1,0 +1,1 @@
+../prototype/assets/project-entitlements.js

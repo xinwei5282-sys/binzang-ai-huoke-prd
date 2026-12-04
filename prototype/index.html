@@ -2230,6 +2230,7 @@ button.schedule-event:hover{text-decoration:underline}
 <section id="projectAgentMobile" data-preserve-work-copy hidden></section>
 <dialog id="projectAgentDrawer" data-preserve-work-copy aria-labelledby="projectAgentDrawerTitle"></dialog>
 <dialog id="projectAgentAttachment" data-preserve-work-copy aria-labelledby="projectAgentAttachmentTitle"></dialog>
+<script src="assets/project-entitlements.js"></script>
 <script src="assets/project-agent-pilot.js?v=mobile-project-management"></script>
 <script src="assets/project-agent-static-preview.js?v=1"></script>
 <script src="assets/pilot-project-task-detail.js?v=13"></script>
@@ -6350,6 +6351,15 @@ if(meetingMinutesPanel&&!meetingMinutesPanel.querySelector('[data-meeting-bounda
     loginOverlay: () => { $('#login').style.display='none'; document.body.classList.remove('login-active'); },
   });
   const pilotRoute = new URLSearchParams(location.search).get('review');
+  if (pilotRoute?.startsWith('project-agent-') && !projectGrant.allows(projectGrant.pilot,'base')) {
+    const message = document.createElement('main');
+    message.setAttribute('role','status');
+    message.style.cssText = 'max-width:540px;margin:15vh auto;padding:32px;background:white;border:1px solid #dce2e8;border-radius:14px';
+    message.innerHTML = '<h1>项目管理暂不可用</h1><p>请联系企业管理员确认账号状态和项目管理开通范围。</p>';
+    document.body.replaceChildren(message);
+    return;
+  }
+
   if (['project-agent-mobile', 'project-agent-supervisor'].includes(pilotRoute)) reviewState(pilotRoute);
   if (pilotRoute === 'project-agent-pc') {
     reviewState('home');
