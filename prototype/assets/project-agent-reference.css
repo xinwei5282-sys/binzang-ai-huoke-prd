@@ -444,3 +444,85 @@ body.pa-mobile-open :is(.pa-recording-task-detail, .pa-mobile-assignment)[open] 
 .pa-mobile-assignment :is(.meeting-action-editor-head .btn, .meeting-action-collaborators summary, [data-add-meeting-action]) { min-height: 44px; }
 .pa-mobile-assignment .meeting-action-collaborators summary { align-content: center; }
 .pa-mobile-assignment [data-add-meeting-action] { width: 100%; border-radius: 10px; }
+
+#projectAgentMobile .pa-report-group-actions .btn { min-height: 44px; padding-inline: 10px; }
+#projectAgentMobile [data-live-draft-status][hidden] { display: none; }
+#projectAgentMobile .pa-report-picker {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#projectAgentMobile .pa-report-picker .pa-field { flex: 1; min-width: 0; margin: 0; }
+#projectAgentMobile .pa-report-picker :is(.inp, .btn) { min-height: 44px; }
+
+#projectAgentMobile :is(.pa-report-title-row, .pa-daily-report-page .pa-section-head) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#projectAgentMobile .pa-report-title-row { margin-top: 10px; }
+#projectAgentMobile .pa-report-title-row h1 { margin: 0; }
+#projectAgentMobile .pa-report-title-row .pa-chip { white-space: nowrap; }
+#projectAgentMobile .pa-daily-report-page .pa-section-head { padding: 8px 14px; }
+#projectAgentMobile .pa-daily-report-page .pa-section-head .btn { min-height: 44px; }
+#projectAgentMobile .pa-report-add-progress { min-height: 44px; margin-block: 8px 0; }
+#projectAgentMobile .pa-daily-report-page .pa-report-submit-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  position: sticky;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  padding: 8px 0;
+  margin: 0;
+  background: var(--surface-2);
+}
+#projectAgentMobile .pa-daily-report-page .pa-report-submit-actions .btn { min-height: 44px; }
+#projectAgentMobile .pa-daily-report-page .pa-report-submit-actions [hidden] { display: none; }
+#projectAgentMobile dialog.pa-report-composer {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+#projectAgentMobile .pa-report-composer > header { margin-bottom: 4px; }
+#projectAgentMobile .pa-report-composer .inp { min-height: 44px; font-size: 16px; }
+#projectAgentMobile .pa-report-composer footer .btn { flex: 1; min-height: 44px; }
+#projectAgentMobile .pa-report-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--ink-2);
+}
+#projectAgentMobile .pa-report-empty p { margin: 0 0 12px; }
+#projectAgentMobile .pa-report-empty .btn { min-height: 44px; }
+
+#projectAgentMobile .pa-report-item-text { white-space: pre-line; }
+#projectAgentMobile .pa-report-collection-source { color: var(--ink-3); font-size: 12px; }
+
+#projectAgentMobile .pa-report-progress-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+#projectAgentMobile .pa-report-row > .pa-report-progress-head { padding-block: 8px; }
+#projectAgentMobile .pa-report-progress-head + .pa-report-item { padding-block-start: 0; }
+#projectAgentMobile .pa-report-progress-head .pa-report-project-label { flex: 1; min-width: 0; }
+#projectAgentMobile .pa-report-project-label .pa-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#projectAgentMobile .pa-report-project-label .inp { min-height: 44px; font-size: 14px; }
+#projectAgentMobile .pa-report-progress-actions { display: flex; flex: none; align-items: center; gap: 4px; }
+#projectAgentMobile .pa-report-progress-actions .btn { min-height: 44px; white-space: nowrap; }
+#projectAgentMobile .pa-report-progress-actions .pa-report-delete { color: var(--danger, #b42318); }
+#projectAgentMobile .pa-report-composer .pa-field[hidden] { display: none; }
+
+#projectAgentMobile .pa-report-editor-actions { display: flex; justify-content: flex-end; gap: 4px; }
+#projectAgentMobile :is(.pa-report-editor-actions, .pa-report-composer) .btn { min-height: 44px; }
+#projectAgentMobile :is(.pa-report-editor-actions, .pa-report-composer) .pa-report-delete { color: var(--danger, #b42318); }
+#projectAgentMobile .pa-report-composer [data-progress-remove][hidden] { display: none; }
+#projectAgentMobile [data-collected-report-sample] p { white-space: pre-line; }

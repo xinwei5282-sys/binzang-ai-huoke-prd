@@ -59,7 +59,6 @@
   let reportEditDate = '';
   let reportHistoryDate = '';
   let reportRevision = false;
-  let voiceProject = '';
   let reportProjectPicker = false;
   let notices = '';
   let desktopDetail = null;
@@ -512,25 +511,27 @@
     const invalid = reportInvalid === item.id && !item.text?.trim() && !files;
     const meta = [item.source, files ? files + ' 个附件' : ''].filter(Boolean).join(' · ');
     const text = item.text?.trim() || (files ? '附件进展' : '待填写进展');
-    const title = '<button type="button" class="pa-report-item" data-pa="edit-report-row" data-ref="' +
-      escape(item.id) + '" aria-expanded="' + editing + '"><span><b>' + escape(text) +
-      '</b><small>' + escape(meta) + '</small></span><span class="pa-report-item-action">' +
-      (editing ? '完成编辑' : '编辑') + '</span></button>';
+    const editControl = 'type="button" data-pa="edit-report-row" data-ref="' + escape(item.id) +
+      '" aria-expanded="' + editing + '"';
+    const assignment = '<header class="pa-report-progress-head"><div class="pa-report-project-label">' +
+      (Object.keys(options).length > 1 ? select('归属项目', 'project-' + index, options, item.project) :
+        '<strong>' + escape(projectName) + '</strong>') + '</div></header>';
+    const title = editing ? '<div class="pa-report-editor-actions"><button class="btn gho pa-report-item-action" ' + editControl +
+      '>收起编辑</button><button class="btn gho pa-report-delete" type="button" data-pa="remove-report-row" data-ref="' +
+      index + '" aria-label="删除进展">删除</button></div>' :
+      '<button class="pa-report-item" ' + editControl + '><span><b class="pa-report-item-text">' + escape(text) +
+      '</b>' + (meta ? '<small>' + escape(meta) + '</small>' : '') + '</span><span class="pa-report-item-action">编辑</span></button>';
     const field = editing ? area('工作进展', 'line-' + index, item.text, '填写或用附件补充进展', false) :
       '<input type="hidden" name="line-' + index + '" value="' + escape(item.text) + '">';
-    const editor = editing ? '<div class="pa-report-editor"><p class="pa-report-project-label">归属项目 · ' +
-      escape(projectName) + '</p>' + field +
+    const editor = editing ? '<div class="pa-report-editor">' + title + field +
       (invalid ? '<p id="paReportRowError" class="pa-inline-error">此条进展需要文字或附件</p>' : '') +
       reportFileList(item, true) + '<div class="pa-actions pa-attach-tools">' +
       btn('添加文件或图片', 'choose-report-files', item.id) +
-      '<input type="file" multiple hidden data-pa-report-files aria-label="添加文件或图片">' +
-      btn('移除进展', 'remove-report-row', String(index)) + '</div>' +
-      '<div class="pa-report-row-links">' +
+      '<input type="file" multiple hidden data-pa-report-files aria-label="添加文件或图片"></div>' +
       (item.details ? '<details class="pa-source"><summary>查看来源</summary><p>' + escape(item.details) + '</p></details>' : '') +
-      (Object.keys(options).length > 1 ? '<details class="pa-source"><summary data-report-move>更改归属</summary>' +
-        select('移至项目', 'project-' + index, options, item.project) + '</details>' : '') + '</div></div>' : field;
+      '</div>' : field;
     return '<article class="pa-report-row' + (invalid ? ' pa-invalid' : '') + '" data-pa-row="' + index +
-      '" data-report-row-key="' + escape(item.id) + '">' + title + editor + '</article>';
+      '" data-report-row-key="' + escape(item.id) + '">' + assignment + (editing ? '' : title) + editor + '</article>';
   }
 
   function showReportEditor(id) {
@@ -548,7 +549,9 @@
     }
   }
 
-  const liveReportEnabled = () => hasFeature('report') && (staticPreview || new URLSearchParams(location.search).get('meetingApi') === '1') && !leader(actor);
+  const localReportWorkspace = globalThis.projectAgentUseLocalReports === true;
+  const liveReportEnabled = () => hasFeature('report') && !leader(actor) &&
+    ((staticPreview && !localReportWorkspace) || new URLSearchParams(location.search).get('meetingApi') === '1');
 
   const liveReportDraftKey = (date, account = actor) => 'pilot-live-report/' + (caseOnly ? 'meeting-case/' + account + '/' : '') + date;
 
@@ -588,25 +591,26 @@
   }
 
   function liveReportHome() {
-    if (caseOnly) return '<div data-live-report><div data-live-list-overview>' + referenceHeading('我的日报', '记录工作进展 · 同步项目动态', 'report') +
-      '<div data-live-ref-stats></div><div class="pa-ref-report-filters"><div class="pa-ref-tabs" aria-label="日报范围">' +
+    if (caseOnly) return '<div data-live-report><div data-live-list-overview>' +
+      referenceHeading('我的日报', '', '', '<button class="btn" type="button" data-live-history aria-expanded="false">筛选</button>') +
+      '<div class="pa-report-history-filter" data-live-date-filter hidden><div class="pa-ref-tabs" aria-label="日报范围">' +
       [['all', '全部'], ['draft', '待提交'], ['submitted', '已提交']].map(([key, label]) =>
         '<button type="button" data-live-report-filter="' + key + '" aria-pressed="' + (key === 'all') + '">' + label + '</button>').join('') +
-      '</div><button class="btn" type="button" data-live-history aria-expanded="false">按日期</button></div>' +
-      '<div class="pa-report-history-filter" data-live-date-filter hidden>' + input('查看工作日期', 'live-date', day(), 'date') + '</div></div>' +
+      '</div>' + input('工作日期', 'live-date', day(), 'date') + '</div></div>' +
       '<form data-live-submit><div data-live-list-content><header class="pa-ref-list-heading"><div><h2>日报列表</h2><small data-live-date-label></small></div>' +
-      '<button class="btn" type="button" data-live-add disabled>＋ 添加日报</button></header><span data-live-count hidden></span>' +
+      '<button class="btn pri" type="button" data-live-add disabled>新增日报</button></header><span data-live-count hidden></span>' +
       '<button class="pa-section pa-live-daily pa-report-item" type="button" data-live-daily hidden>' +
       '<span><b data-live-daily-date></b><small data-live-daily-count></small></span><span class="pa-report-item-action">查看</span></button>' +
       '<div data-live-filter-empty hidden>' + empty('暂无符合条件的日报') + '</div></div>' +
       '<section class="pa-daily-report-page" data-live-daily-page hidden aria-labelledby="paDailyReportTitle">' +
-      '<header><button class="btn" type="button" data-live-daily-back>' + icon('next') + '返回日报列表</button>' +
-      '<h1 id="paDailyReportTitle" data-live-daily-title tabindex="-1"></h1></header>' +
+      '<header><button class="btn gho" type="button" data-live-daily-back aria-label="返回日报列表">' + icon('next') + '返回</button>' +
+      '<div class="pa-report-title-row"><h1 id="paDailyReportTitle" data-live-daily-title tabindex="-1"></h1>' +
+      '<span class="pa-chip pa-warn" data-live-draft-status hidden>待提交</span></div></header>' +
       '<p class="pa-muted" data-live-status role="status" hidden></p>' +
       '<div data-live-published></div><div data-live-generated></div><div data-live-manual></div>' +
-      '<div class="pa-report-submit-actions"><button class="btn" type="button" data-live-add-project disabled>＋ 添加项目</button>' +
-      '<button class="btn" type="button" data-live-save disabled>保存草稿</button>' +
-      '<button class="btn pri" type="submit" disabled>确认并提交</button></div></section></form></div>';
+      '<button class="btn gho pa-report-add-progress" type="button" data-live-add-project disabled>补充项目</button>' +
+      '<div class="pa-report-submit-actions"><button class="btn' + (staticPreview ? ' pri' : '') + '" type="button" data-live-save disabled>保存草稿</button>' +
+      '<button class="btn pri" type="submit"' + (staticPreview ? ' hidden' : '') + ' disabled>提交日报</button></div></section></form></div>';
     const history = '<div class="pa-report-history-link"><button class="btn" type="button" data-live-history aria-expanded="false">历史日报</button></div>';
     return '<div data-live-report>' + heading('我的日报', '<span data-live-date-label></span>', false, history) +
       '<div class="pa-report-history-filter" data-live-date-filter hidden>' + input('查看工作日期', 'live-date', day(), 'date') + '</div>' +
@@ -637,6 +641,7 @@
     let active = [];
     let loading = false;
     let loadedDate = '';
+    let removedProgress = false;
     let reportTasks = [];
     const reportAccount = actor;
 
@@ -661,22 +666,19 @@
       find('date-label').textContent = shortDate(date.value) + ' · ' +
         (pendingCount ? '待确认' : published.childElementCount ? '已提交' : '待填写');
       add.disabled = loading || !date.value || !(projects.length || (caseOnly && reportTasks.some(task => task.project_hint)));
-      save.disabled = loading || !date.value || (!active.length && !manual.childElementCount);
+      save.disabled = loading || !date.value || (!active.length && !manual.childElementCount && !removedProgress);
       submit.disabled = staticPreview || loading || !date.value || !pendingCount;
       if (caseOnly) {
         find('add-project').disabled = add.disabled;
         add.hidden = Boolean(count || manual.childElementCount);
-        const projectCount = new Set(manualValues().map(row => row.projectId || row.projectHint).filter(Boolean)).size;
-        find('ref-stats').innerHTML = referenceStats([
-          ['当前日报', Number(count > 0)], ['已提交', Number(published.childElementCount > 0), null, 'green'],
-          ['待提交', Number(pendingCount > 0), null, 'amber'], ['涉及项目', projectCount],
-        ]);
         const filter = root.querySelector('[data-live-report-filter][aria-pressed=true]')?.dataset.liveReportFilter;
         const visibleCount = filter === 'submitted' ? published.childElementCount : filter === 'draft' ? pendingCount : count;
         find('daily').hidden = !visibleCount && (filter === 'submitted' || !manual.childElementCount);
         const title = date.value ? fullDate(date.value) + ' 日报' : '日报详情';
-        find('daily-date').textContent = find('daily-title').textContent = title;
+        find('daily-date').textContent = title;
+        find('daily-title').textContent = date.value ? shortDate(date.value) + ' 日报' : '日报详情';
         find('daily-count').textContent = count + ' 条进展';
+        find('draft-status').hidden = !pendingCount;
         find('filter-empty').hidden = loading || !find('daily').hidden;
       }
       if (root.isConnected && loadedDate === day() && date.value === loadedDate) {
@@ -712,7 +714,7 @@
         '</p><div class="pa-live-report-body">' + escape(row.body) + '</div></div></details>';
       published.append(card);
     }
-    async function load() {
+    async function load({ openPending = false, chooseDraftDate = false } = {}) {
       if (!date.value) { update(); return; }
       loading = true;
       update();
@@ -736,17 +738,25 @@
         generated.replaceChildren();
         published.replaceChildren();
         manual.replaceChildren();
+        removedProgress = false;
         for (const row of usage.rows) {
           if (!row.confirmed_hours) reportCard(row, usage.tasks[row.project] || []);
         }
         history.reports.forEach(showPublished);
-        const restored = restoreDraft();
-        const sample = meeting?.report_draft;
-        if (!restored && !history.reports.length && sample?.date === date.value) {
-          if (sample.entries?.length) sample.entries.forEach(entry => addManual({ projectHint: entry.project_hint, text: entry.text }));
-          else if (projects.some(p => p.id === meeting.project.id)) addManual({ projectId: meeting.project.id, text: sample.text });
+        const pendingDraft = meeting?.report_draft;
+        let restored = restoreDraft();
+        if (!restored && chooseDraftDate && staticPreview && caseOnly &&
+          pendingDraft?.date && /^\d{4}-\d{2}-\d{2}$/.test(pendingDraft.date) &&
+          (pendingDraft.text || pendingDraft.entries?.length)) {
+          date.value = pendingDraft.date;
+          restored = restoreDraft();
+        }
+        if (!restored && !history.reports.length && pendingDraft?.date === date.value) {
+          if (pendingDraft.entries?.length) pendingDraft.entries.forEach(entry => addManual({ projectHint: entry.project_hint, text: entry.text, collected: true }));
+          else if (projects.some(p => p.id === meeting.project?.id)) addManual({ projectId: meeting.project.id, text: pendingDraft.text, collected: true });
         }
         loadedDate = date.value;
+        if (openPending && caseOnly && (active.length || manual.childElementCount)) showReportPage(true);
         setStatus(active.length || history.reports.length || manual.childElementCount ? '' : '当天暂无采集进展。');
       } catch (error) {
         projects = [];
@@ -762,36 +772,38 @@
     }
     const draftKey = () => liveReportDraftKey(date.value, reportAccount);
     const manualValues = () => [...manual.children].map(card => {
-      const chosen = card.querySelector('select');
+      const chosen = card.querySelector('[data-progress-editor] select');
       return {
         projectId: Number(chosen.value) || 0,
-        project: chosen.selectedOptions[0].textContent,
+        project: chosen.selectedOptions[0]?.textContent || '',
         projectHint: card.dataset.projectHint || '',
+        ...(card.hasAttribute('data-collected') ? { collected: true } : {}),
         text: card.querySelector('textarea').value.trim(),
       };
     }).filter(row => row.text);
     function addManual(entry, focus = false) {
       const card = document.createElement('section');
       card.className = 'pa-section pa-report-group pa-live-manual-card';
-      const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'Asia/Shanghai' })
-        .format(new Date(date.value + 'T12:00:00+08:00'));
       const editButton = '<button class="btn pa-live-edit" type="button" ' +
         (caseOnly ? 'aria-haspopup="dialog"' : 'aria-expanded="false"') + '>编辑</button>';
-      const header = caseOnly ? '<header class="pa-ref-report-row"><span class="pa-ref-report-date"><b>' +
-        escape(shortDate(date.value).replaceAll(' ', '')) + '</b><small>' + escape(weekday) +
-        '</small></span><span class="pa-ref-report-copy"><h2>项目进展</h2><small>' + escape(person(reportAccount)) +
-        ' · 项目日报</small></span>' + chip('待提交', 'neutral') +
-        '</header><div class="pa-ref-report-edit">' + editButton + '</div>' :
-        '<header class="pa-section-head"><h2>项目进展</h2>' + editButton + '</header>';
+      if (entry?.collected) card.dataset.collected = '';
+      const header = '<header class="pa-section-head pa-report-progress-head"><div class="pa-report-project-label">' +
+        '<h2>项目进展</h2>' + (caseOnly ? '<div data-progress-project-inline></div>' : '') +
+        (entry?.collected ? '<small class="pa-report-collection-source">自动采集</small>' : '') +
+        '</div><div class="pa-report-progress-actions">' + editButton + '</div></header>';
       const hints = caseOnly ? [...new Set(reportTasks.filter(task => task.needs_project && task.project_hint).map(task => task.project_hint))] : [];
       card.innerHTML = header +
         '<div class="pa-live-report-preview" data-progress-preview></div>' +
-        (caseOnly ? '<dialog class="pa-project-create-dialog pa-project-content-dialog pa-report-editor" data-progress-editor aria-label="编辑项目进展">' +
-          '<header><h2>编辑项目进展</h2><button class="btn" type="button" data-progress-done>完成</button></header>' :
+        (caseOnly ? '<dialog class="pa-project-create-dialog pa-project-content-dialog pa-report-editor pa-report-composer" data-progress-editor aria-label="编辑进展">' +
+          '<header><h2 data-progress-title>编辑进展</h2><button class="btn gho pa-report-delete" type="button" ' +
+          'aria-label="删除进展" data-progress-remove>删除</button></header>' :
           '<div class="pa-report-editor" data-progress-editor hidden>') +
         select('项目', 'project', { '': '选择项目', ...Object.fromEntries(projects.map(p => [p.id, p.name])),
           ...Object.fromEntries(hints.map(hint => ['hint:' + hint, hint + '（待确认）'])) }, '') +
-        '<label class="pa-field"><span>工作进展</span><textarea class="inp" name="progress" rows="6" maxlength="3000"></textarea></label>' + (caseOnly ? '</dialog>' : '</div>');
+        '<label class="pa-field"><span>工作进展</span><textarea class="inp" name="progress" rows="5" maxlength="3000"></textarea></label>' +
+        (caseOnly ? '<p class="pa-form-error" data-progress-error role="alert" hidden></p><footer class="pa-actions">' +
+          '<button class="btn" type="button" data-progress-cancel>取消</button><button class="btn pri" type="button" data-progress-done>保存</button>' +
+          '</footer></dialog>' : '</div>');
       const project = card.querySelector('select');
       const notes = card.querySelector('textarea');
       const edit = card.querySelector('.pa-live-edit');
@@ -803,8 +815,28 @@
       project.value = projects.some(p => p.id === entry?.projectId) ? entry.projectId : matches.length === 1 ? matches[0] :
         hints.includes(card.dataset.projectHint) ? 'hint:' + card.dataset.projectHint : '';
       notes.value = entry?.text || '';
-      const updateTitle = () => { card.querySelector(':scope > header h2').textContent = project.value.startsWith('hint:') ? project.value.slice(5) :
-        project.value ? project.selectedOptions[0].textContent : card.dataset.projectHint || '项目进展'; };
+      const projectTitle = card.querySelector(':scope > header h2');
+      const inlineProject = caseOnly && project.options.length > 2 ? project.cloneNode(true) : null;
+      if (inlineProject) {
+        inlineProject.removeAttribute('name');
+        inlineProject.removeAttribute('required');
+        inlineProject.setAttribute('aria-label', '归属项目');
+        if (project.value) inlineProject.options[0].disabled = true;
+        card.querySelector('[data-progress-project-inline]').append(inlineProject);
+        projectTitle.hidden = true;
+        inlineProject.onchange = () => {
+          project.value = inlineProject.value;
+          project.onchange();
+        };
+      }
+      const updateTitle = () => {
+        projectTitle.textContent = project.value.startsWith('hint:') ? project.value.slice(5) :
+          project.value ? project.selectedOptions[0].textContent : card.dataset.projectHint || '项目进展';
+        if (inlineProject) {
+          inlineProject.value = project.value;
+          inlineProject.options[0].disabled = Boolean(project.value);
+        }
+      };
       function renderProgress() {
         preview.replaceChildren();
         for (const line of notes.value.split('\n')) {
@@ -814,10 +846,22 @@
           preview.append(node);
         }
       }
+      let unsavedNew = !entry;
+      let beforeEdit;
       function setEditing(editing) {
         if (caseOnly) {
-          if (editing && !editor.open) editor.showModal();
-          if (!editing && editor.open) editor.close();
+          if (editing && !editor.open) {
+            beforeEdit = { project: project.value, projectHint: card.dataset.projectHint, text: notes.value };
+            editor.returnValue = '';
+            const title = unsavedNew ? '新增日报' : '编辑进展';
+            editor.querySelector('[data-progress-title]').textContent = title;
+            editor.setAttribute('aria-label', title);
+            editor.querySelector('[data-progress-remove]').hidden = unsavedNew;
+            editor.querySelector('[data-progress-error]').hidden = true;
+            project.closest('label').hidden = Boolean(inlineProject && !unsavedNew && project.value);
+            editor.showModal();
+            (project.value ? notes : project).focus();
+          }
           renderProgress();
           return;
         }
@@ -828,12 +872,47 @@
         if (!editing) renderProgress();
       }
       edit.onclick = () => setEditing(caseOnly || editor.hidden || !notes.value.trim());
+      const progressError = editor.querySelector('[data-progress-error]');
       if (caseOnly) {
-        editor.querySelector('[data-progress-done]').onclick = () => setEditing(false);
-        editor.onclose = renderProgress;
+        card.querySelector('[data-progress-remove]').onclick = () => {
+          editor.onclose = null;
+          editor.close();
+          card.remove();
+          removedProgress = true;
+          update();
+          find('add-project').focus({ preventScroll: true });
+        };
+        editor.querySelector('[data-progress-done]').onclick = () => {
+          const invalid = !project.value ? project : !notes.value.trim() ? notes : null;
+          if (invalid) {
+            progressError.textContent = invalid === project ? '请选择项目。' : '请填写工作进展。';
+            progressError.hidden = false;
+            invalid.focus();
+            return;
+          }
+          editor.close('saved');
+        };
+        editor.querySelector('[data-progress-cancel]').onclick = () => editor.close();
+        editor.onclose = () => {
+          if (editor.returnValue === 'saved') unsavedNew = false;
+          else if (unsavedNew) { card.remove(); update(); return; }
+          else {
+            project.value = beforeEdit.project;
+            card.dataset.projectHint = beforeEdit.projectHint;
+            notes.value = beforeEdit.text;
+          }
+          updateTitle();
+          renderProgress();
+          update();
+          edit.focus({ preventScroll: true });
+        };
       }
-      notes.oninput = update;
+      notes.oninput = () => {
+        if (progressError) progressError.hidden = true;
+        update();
+      };
       project.onchange = () => {
+        if (progressError) progressError.hidden = true;
         if (project.value.startsWith('hint:')) card.dataset.projectHint = project.value.slice(5);
         updateTitle();
         update();
@@ -841,7 +920,7 @@
       updateTitle();
       manual.append(card);
       setEditing(caseOnly ? focus : !notes.value.trim());
-      if (focus) project.focus();
+      if (focus && !caseOnly) project.focus();
       update();
     }
     function restoreDraft() {
@@ -869,6 +948,8 @@
             minutes: card.querySelector('[name="minutes"]').value,
           })),
         }));
+        removedProgress = false;
+        update();
         setStatus('日报草稿已保存。');
       } catch { setStatus('暂时无法保存草稿。'); }
     };
@@ -951,26 +1032,39 @@
       }
     };
     const requested = new URLSearchParams(location.search).get('date');
-    if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)) date.value = requested;
+    const hasRequestedDate = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested);
+    if (hasRequestedDate) date.value = requested;
     if (!date.value) date.value = day();
-    load();
+    load({ openPending: true, chooseDraftDate: !hasRequestedDate });
   }
 
   function reportHome(state) {
     if (liveReportEnabled()) return liveReportHome();
-    const workDate = demo.reportWorkDate();
+    const currentDate = demo.reportWorkDate();
+    const savedDate = state.drafts[actor]?.workDate;
+    const workDate = localReportWorkspace && !reportRevision && savedDate && savedDate <= currentDate &&
+      !demo.reportForDate(state, actor, savedDate) ? savedDate : currentDate;
     if (reportEditDate && reportEditDate !== workDate) {
-      reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; voiceProject = ''; reportProjectPicker = false;
+      reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; reportProjectPicker = false;
     }
     reportEditDate = workDate;
     const submitted = demo.reportForDate(state, actor, workDate);
-    const rows = reportEdits || (reportRevision && submitted ? structuredClone(submitted.rows) : demo.reportRows(state, actor, workDate));
+    const rows = reportEdits || (reportRevision && submitted ? structuredClone(submitted.rows) :
+      demo.reportRows(state, actor, workDate, {
+        includeSamples: !localReportWorkspace, includeCollectedCase: localReportWorkspace,
+      }));
     const historyLink = '<div class="pa-report-history-link">' + btn('历史日报', 'report-history') + '</div>';
+    const example = demo.collectedReportCase;
+    const caseRows = submitted && !reportRevision ? submitted.rows : rows;
+    const sample = localReportWorkspace && !caseRows.some(row => row.id === example.id) &&
+      demo.canAccess(state, actor, example.project) ?
+      section('自动采集日报 · 演示', '<article class="pa-report-fact" data-collected-report-sample>' +
+        '<strong>' + escape(projectTitle(state, example.project)) + '</strong><p>' + escape(example.text) + '</p></article>') : '';
     if (submitted && !reportRevision) {
       const groups = renderReportGroups(state, submitted.rows);
       return referenceHeading('我的日报', shortDate(submitted.workDate) + ' · 已提交', '', historyLink) + '<div class="pa-report-reading">' + groups +
         '<div class="pa-report-history"><p>' + stamp(submitted.at) + ' 提交 · 第 ' + submitted.version + ' 版</p>' +
-        btn('更正日报', 'revise-report') + '</div></div>';
+        btn('更正日报', 'revise-report') + '</div>' + sample + '</div>';
     }
     const options = projectOptions(state, actor, true);
     reportEdits = rows;
@@ -978,25 +1072,24 @@
     const unused = Object.fromEntries(Object.entries(options).filter(([id]) => !groups.has(id)));
     const content = [...groups].map(([project, items]) => {
       const projectName = projectTitle(state, project);
-      const voiceEditor = voiceProject === project ? '<div class="pa-inline-note">' +
-        btn('使用示例转写', 'add-voice-row', project) + '</div>' : '';
       return '<section class="pa-section pa-report-group" data-pa-report-project="' + escape(project) + '">' +
         '<header class="pa-section-head"><h2>' + escape(projectName) + '</h2><span>' + items.length + ' 条</span></header>' +
         items.map(({ item, index }) => reportEntry(item, index, options, projectName)).join('') +
-        '<div class="pa-actions pa-report-group-actions">' + btn('+ 进展', 'add-report-row', project) +
-        btn(icon('record') + '语音补充', 'toggle-voice', project) + '</div>' + voiceEditor + '</section>';
+        '<div class="pa-actions pa-report-group-actions">' + btn('补充进展', 'add-report-row', project) + '</div></section>';
     }).join('');
-    const picker = !Object.keys(unused).length ? '' : reportProjectPicker ? '<div class="pa-report-picker">' +
-      select('选择要填写的项目', 'new-report-project', { '': '请选择项目', ...unused }, '', false) +
-      '<div class="pa-actions">' + btn('取消', 'toggle-report-project') + btn('添加', 'add-report-project', '', true) + '</div></div>' :
-      btn('添加项目', 'toggle-report-project');
-    const date = shortDate(workDate) + ' · ' + (reportRevision ? '更正草稿' : '待确认');
-    return referenceHeading('我的日报', date, '', historyLink) + form('submit-report', workDate, '<div class="pa-report-summarybar"><span>' +
-      groups.size + ' 个项目 · ' + rows.length + ' 条进展</span>' + (reportProjectPicker ? '' : picker) +
-      '</div>' + (reportProjectPicker ? picker : '') + (content || empty('暂无项目进展')) +
+    const canAddProject = Object.keys(unused).length > 0;
+    const picker = !canAddProject ? '' : reportProjectPicker ? '<div class="pa-report-picker">' +
+      select('选择项目', 'new-report-project', { '': '请选择项目', ...unused }, '', false) +
+      btn('取消', 'toggle-report-project') + '</div>' : btn(rows.length ? '添加项目' : '新增日报', 'toggle-report-project');
+    const date = shortDate(workDate) + ' · ' + (reportRevision ? '更正草稿' : rows.length ? '待提交' : '待填写');
+    const toolbar = !rows.length || reportProjectPicker ? '' : '<div class="pa-report-summarybar"><span>' +
+      groups.size + ' 个项目 · ' + rows.length + ' 条进展</span>' + picker + '</div>';
+    return referenceHeading('我的日报', date, '', historyLink) + form('submit-report', workDate, toolbar +
+      (reportProjectPicker ? picker : '') + (content || (reportProjectPicker ? '' :
+        '<div class="pa-report-empty"><p>暂无待提交的进展。</p>' + picker + '</div>')) + sample +
       '<div class="pa-sticky-action"><p class="pa-form-error" data-pa-error role="alert" hidden></p><div class="pa-report-submit-actions">' +
       (reportRevision ? btn('取消更正', 'cancel-revision') : btn('保存草稿', 'save-report-draft')) +
-      submitButton('确认并提交') + '</div></div>');
+      submitButton('提交日报') + '</div></div>');
   }
   function renderReportGroups(state, rows) {
     const groups = Map.groupBy(rows, item => item.project);
@@ -2079,6 +2172,7 @@
 
   function renderMobile() {
     if (!mobile) return;
+    if (panel === 'report' && actor && localReportWorkspace && !liveReportEnabled() && !read().active) act('activate');
     const state = read();
     const view = demo.forActor(state, actor);
     const screens = {
@@ -2363,7 +2457,7 @@
       if (type === 'publish-meeting') fields.task = values.task || '';
       const state = act(type, fields, account);
       if (type === 'submit-report') {
-        reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; voiceProject = ''; reportProjectPicker = false;
+        reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; reportProjectPicker = false;
         notices = '日报已提交，进展已同步到项目。';
         switchPanel('report');
       } else if (type === 'publish-meeting') {
@@ -2585,7 +2679,7 @@
       }
       else if (action === 'revise-report' || action === 'cancel-revision') {
         reportRevision = action === 'revise-report';
-        reportEdits = null; reportEditing = reportInvalid = ''; voiceProject = ''; reportProjectPicker = false;
+        reportEdits = null; reportEditing = reportInvalid = ''; reportProjectPicker = false;
         renderMobile();
       } else if (action === 'edit-report-row') {
         reportEdits = digestRows(control);
@@ -2598,38 +2692,21 @@
         reportEdits = digestRows(control).filter((_, index) => index !== Number(id));
         reportEditing = reportInvalid = '';
         renderMobile();
-      } else if (['toggle-report-project', 'add-report-project', 'add-report-row', 'toggle-voice', 'add-voice-row', 'save-report-draft'].includes(action)) {
+      } else if (action === 'add-report-row') {
+        addReportProgress(control, id);
+      } else if (action === 'toggle-report-project' || action === 'save-report-draft') {
         reportEdits = digestRows(control);
-        let added = '';
-        if (action === 'toggle-report-project') reportProjectPicker = !reportProjectPicker;
-        if (action === 'toggle-voice') voiceProject = voiceProject === id ? '' : id;
         if (action === 'save-report-draft') {
           if (writingAttachments) throw new Error('附件正在保存，请稍后保存草稿。');
           act('save-report', { rows: reportEdits, revise: reportRevision, workDate: reportEditDate });
           notices = '日报草稿已保存。';
-        }
-        if (['add-report-project', 'add-report-row', 'add-voice-row'].includes(action)) {
-          const selector = stateRoot().querySelector('[name="new-report-project"]');
-          const project = action === 'add-report-project' ? selector?.value : id;
-          if (!project || !demo.canAccess(read(), actor, project)) {
-            notices = '请选择要填写的项目。'; renderMobile();
-            stateRoot().querySelector('[name="new-report-project"]')?.focus();
-            return;
-          }
-          if (action !== 'add-report-project' || !reportEdits.some(row => row.project === project)) {
-            const spoken = action === 'add-voice-row';
-            added = 'manual-' + crypto.randomUUID();
-            reportEdits.push({ id: added, project, text: spoken ? '已和项目同事核对本阶段交付内容及后续安排。' : '',
-              source: spoken ? '语音补充（演示）' : '人工补充', details: '' });
-          }
-          voiceProject = '';
-          reportProjectPicker = false;
-          reportEditing = added;
-          reportInvalid = '';
+        } else {
+          reportProjectPicker = !reportProjectPicker;
         }
         renderMobile();
-        if (added) showReportEditor(added);
-        else if (action === 'toggle-report-project') stateRoot().querySelector('[name="new-report-project"]')?.focus();
+        if (action === 'toggle-report-project') {
+          stateRoot().querySelector('[name="new-report-project"], [data-pa="toggle-report-project"]')?.focus();
+        }
       } else if (!mobile && formNames[action]) openDesk(action, id);
       else switchPanel(action, id, true);
     } catch (error) {
@@ -2644,6 +2721,18 @@
     if (!key) return;
     const values = new FormData(form);
     briefDrafts.set(key, { decision: values.get('decision'), note: values.get('note') });
+  }
+
+  function addReportProgress(control, project) {
+    if (!project || !demo.canAccess(read(), actor, project)) return;
+    reportEdits = digestRows(control);
+    const id = 'manual-' + crypto.randomUUID();
+    reportEdits.push({ id, project, text: '', source: '人工补充', details: '' });
+    reportEditing = id;
+    reportInvalid = '';
+    reportProjectPicker = false;
+    renderMobile();
+    showReportEditor(id);
   }
 
   function handleChange(event) {
@@ -2668,16 +2757,22 @@
       bridge.mobileMeetingAccount?.(actor);
       if (!caseOnly && !read().active) act('activate');
       try { sessionStorage.setItem('workAccountId', actor); } catch { /* optional in demo mode */ }
-      reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; voiceProject = ''; reportProjectPicker = false; notices = '';
+      reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; reportProjectPicker = false; notices = '';
       reportEditDate = reportHistoryDate = '';
       reportPeriod = '';
       switchPanel(!caseOnly && leader(actor) ? 'projects' : 'tasks');
+    }
+    if (event.target.matches('[name="new-report-project"]') && panel === 'report') {
+      addReportProgress(event.target, event.target.value);
+      return;
     }
     if (event.target.matches('[data-pa-row] select') && panel === 'report') {
       const key = event.target.closest('[data-report-row-key]').dataset.reportRowKey;
       reportEdits = digestRows(event.target);
       renderMobile();
-      showReportEditor(key);
+      const target = stateRoot().querySelector('[data-report-row-key="' + CSS.escape(key) + '"] select');
+      target?.focus();
+
     }
   }
 
