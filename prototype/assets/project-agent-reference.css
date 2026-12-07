@@ -1,4 +1,4 @@
-/* The supplied mobile workbench reference skin is scoped to the meeting demo. */
+/* Shared appearance of the mobile project workbench. */
 body.pa-mobile-open #projectAgentMobile.pa-reference-workbench {
   --ink: #17182f;
   --ink-2: #514f70;
@@ -30,6 +30,17 @@ body.pa-mobile-open #projectAgentMobile.pa-reference-workbench .pa-topbar select
   border: 0; min-height: 38px; border-radius: 12px; background-color: #ffffffc7; font-size: 13px;
 }
 #projectAgentMobile.pa-reference-workbench .pa-mobile-content { padding: 8px 14px 16px; }
+#projectAgentMobile.pa-reference-workbench .pa-inbox-hero { border-bottom: 0; margin-bottom: 15px; }
+#projectAgentMobile.pa-reference-workbench .pa-inbox-hero h1 { font-size: 27px; }
+#projectAgentMobile.pa-reference-workbench .pa-inbox-date { font-size: 12px; }
+#projectAgentMobile.pa-reference-workbench .pa-inbox-stats { gap: 8px; padding-bottom: 0; }
+#projectAgentMobile.pa-reference-workbench .pa-inbox-stats > div {
+  display: grid; flex: 1 1 0; gap: 1px; padding: 8px 9px;
+  border: 2px solid #ffffffcf; border-radius: 13px; background: var(--brand-sft);
+}
+#projectAgentMobile.pa-reference-workbench .pa-inbox-stats dt { font-size: 11px; }
+#projectAgentMobile.pa-reference-workbench .pa-inbox-stats dd { font-size: 22px; }
+
 #projectAgentMobile.pa-reference-workbench .pa-ref-heading { position: relative; min-height: 60px; margin: 0 0 12px; isolation: isolate; }
 #projectAgentMobile.pa-reference-workbench .pa-ref-heading:has(.pa-ref-art) { min-height: 76px; }
 #projectAgentMobile.pa-reference-workbench .pa-ref-heading .pa-page-head { position: relative; margin: 0; align-items: flex-start; min-height: 54px; }
