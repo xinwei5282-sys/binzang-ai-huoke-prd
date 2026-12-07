@@ -75,3 +75,11 @@
 }
 #tenantTbl [hidden]{display:none!important}
 .nt-recommended{font-size:var(--label-font);font-style:normal;color:var(--brand-d)}
+
+.ops-agent-tabs{display:flex;gap:8px;margin-bottom:16px}
+.ops-agent-rule-title{font-size:var(--section-font);margin:14px 0 8px}
+.ops-agent-rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.ops-agent-rules dt{font-weight:600}.ops-agent-rules dd{margin-top:4px;color:var(--ink-2);overflow-wrap:anywhere}
+.ops-agent-enterprise .ops-heading{align-items:flex-end}
+#agentSteps table{min-width:0}#agentSteps th:nth-child(2){width:120px}#agentSteps th:last-child{width:115px}
+#agentAddStep{margin:8px 0}.ops-agent-diff{padding-inline-start:20px}.ops-agent-diff li{margin-bottom:8px}

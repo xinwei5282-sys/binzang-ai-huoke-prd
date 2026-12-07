@@ -102,6 +102,7 @@ async function checkOperationsControls() {
       }
       for (const route of ['tenants', 'catalog', 'agents', 'audit', 'modelcfg']) {
         app.go(route);
+        if(route==='agents')page.querySelector('[data-ops=agent-tab][data-value=enterprise]').click();
         if (!measure(route, '.page.show select')) gaps.push(route);
       }
       app.go('tenants');
@@ -177,7 +178,7 @@ async function checkOperationsControls() {
   assert.deepEqual(result.capabilityGroups, ['企业大脑与知识库','品牌与内容营销','AI 获客','项目管理','企业经营分析','开放服务']);
   assert.ok(result.collapsed && result.retained, '开放服务默认收起，筛选后保留勾选、计数和摘要');
   assert.equal(result.listedArchive,false);
-  assert.deepEqual(result.projectOptions,[['base','项目管理'],['extract','会议纪要'],['report','日报辅助'],['analysis','项目经营分析'],['write','AI 建单与回写']]);
+  assert.deepEqual(result.projectOptions,[['base','项目管理'],['extract','会议纪要'],['report','日报辅助'],['analysis','项目经营分析'],['write','AI 建单与回写'],['supervision','督办']]);
   assert.equal(result.editCount,1);
   assert.ok(result.editSaved, '编辑商家回填并保存已有授权');
   assert.equal(result.packModules,6);

@@ -42,6 +42,7 @@
     {name:'项目管理', sections:[
       {name:'', items:[
         ...grant.catalog,
+        ['supervision','督办','配置独立交办及项目事项督办。当前为开通配置演示。'],
       ]},
     ]},
     {name:'企业经营分析', sections:[
@@ -73,6 +74,19 @@
     ['项目经营分析 Agent','analysis','proj.analysis','1.0','主管查看项目分析时','项目指标、风险分析','仅汇总该成员所管项目。'],
     ['经营分析 Agent','brief','biz.brief','1.1','定时简报或按需调用','经营指标、行业模型','按规则授权取数，投递时复核接收人权限。']
   ];
+  const projectScenes = [
+    ['meeting-dispatch','会议派发待办',['extract'],false],
+    ['project-supervision','项目事项催办',['base','supervision'],true],
+    ['daily-report','日报辅助',['base','report'],false],
+    ['project-analysis','项目分析',['base','analysis'],false]
+  ];
+  const promptSeeds = {
+    'proj.follow':'从已确认的会议纪要提取行动要求。给出标题、负责人和协办人候选、截止日期、办结要求及原文时间点。缺项标记待确认。派发前由有权限的人员核对。',
+    'proj.daily':'依据当前员工有权查看的任务、会议及工作记录，按项目整理进展、问题和下一步，并附来源。由本人确认后提交。',
+    'proj.meeting':'基于原话整理结论和行动项，保留说话人和时间点。身份与责任归属不明确时交人工核对。',
+    'proj.analysis':'在授权项目范围内汇总完成情况、逾期和卡点。区分已知事实与建议，列出支持依据。',
+    'biz.brief':'在授权范围内读取已配置指标，说明统计周期和口径，整理经营变化并附数据来源。'
+  };
   const connectors=[
     ['商城 / CRM','业务连接器','订单、客户与商机','增量同步，源系统保留写入权','data'],
     ['代理系统','业务连接器','渠道层级、报单','绑定商家与组织，按映射汇总','data'],
@@ -407,9 +421,48 @@
     const entries=visible.map(c=>'<tr><td><b>'+c.name+'</b><small>'+c.id+'</small></td><td>'+c.family+'</td><td>'+((deps[c.id]||[]).map(id=>product(id).name).join('、')||'可单独开通')+'</td><td>'+(c.id==='sales'?badge('后续规划'):status(tenant,c.id))+'</td><td>'+btn('查看','cap',c.id)+'</td></tr>').join('');
     return lead('功能目录','按商家核对能力、依赖和开通状态。')+'<div class="card pad"><div class="ops-tools">'+tenantSelect(tenant)+filter+btn('应用行业包','apply',tenant)+btn('单项开通','bundle',tenant,'pri')+'</div>'+layoutList(['能力','模块','最小依赖','商家状态',''],entries)+'</div>';
   }
+  let agentTab='templates';
+  const projectAgentId='proj.follow';
+  const companyAgentConfig=id=>read('agent.scenes.'+id,{revision:0,flags:{},templateVersion:null,rules:{}});
+  const sceneMissing=(id,required)=>required.filter(cap=>!enabled(id,cap)).map(cap=>product(cap).name);
+  const sceneEnabled=(flags,scene,id)=>flags[scene[0]]??(scene[0]==='meeting-dispatch'&&flags['project-write']===false&&flags['minutes-supervision']!==true?false:undefined)??(!scene[3]&&!sceneMissing(id,scene[2]).length);
+  const enterpriseRules=[
+    ['lead','主办与协办规则'],['reviewer','复核人规则'],['notice','临期提醒规则'],['escalation','逾期升级规则']
+  ];
   function agentPage(){
-    return lead('Agent 运营','查看企业大脑已发布的技术版本，按商家核验能力开通与使用条件。')+'<div class="card pad"><div class="ops-tools">'+tenantSelect(tenant)+btn('项目能力开通','project',tenant)+'</div>'+
-      layoutList(['Agent / 版本','触发时机','调用能力','当前商家','操作'],agents.map(([name,cap,id,version,trigger,tools])=>'<tr><td><b>'+name+'</b><small>'+id+' · v'+version+'</small></td><td>'+trigger+'</td><td>'+tools+'</td><td>'+status(tenant,cap)+'</td><td>'+btn('运行条件','agent',id)+'</td></tr>').join(''))+'</div>';
+    const tabs='<nav class="ops-agent-tabs" aria-label="Agent 配置范围">'+
+      [['templates','Agent 模板'],['enterprise','企业配置']].map(([id,label])=>
+        '<button type="button" class="btn '+(agentTab===id?'pri':'gho')+'" data-ops="agent-tab" data-value="'+id+'" aria-pressed="'+(agentTab===id)+'">'+label+'</button>').join('')+'</nav>';
+    if(agentTab==='enterprise')return lead('Agent 运营','')+tabs+enterpriseAgentPage();
+    const entries=agents.map(([name,,id,version])=>{
+      const configuration=agentConfiguration(id);
+      const active=configuration.releases[0];
+      const adopted=id===projectAgentId?rows().filter(row=>companyAgentConfig(row.dataset.tenantId).templateVersion).length:null;
+      return '<tr><td><b>'+name+'</b><small>技术 v'+version+'</small></td><td>v'+active.version+'</td><td>'+
+        (configuration.draft?badge('有未发布草稿','warn'):'—')+'</td><td>'+esc(adopted??'—')+'</td><td>'+
+        btn('维护模板','agent-maintain',id)+'</td></tr>';
+    }).join('');
+    return lead('Agent 运营','')+tabs+'<div class="card pad">'+layoutList(['Agent','已发布配置','草稿','采用企业数','操作'],entries)+'</div>';
+  }
+  function enterpriseAgentPage(){
+    const config=companyAgentConfig(tenant);
+    const version=agentConfiguration(projectAgentId).releases[0].version;
+    const rowsHtml=projectScenes.map(scene=>{
+      const [,,required,planned]=scene;
+      const unavailable=sceneMissing(tenant,required);
+      const selected=sceneEnabled(config.flags,scene,tenant);
+      return '<tr><td><b>'+scene[1]+'</b></td><td>'+required.map(id=>product(id).name).join('、')+'</td><td>'+
+        (unavailable.length?badge('缺少 '+unavailable.join('、'),'warn'):badge(selected?'已启用':'未启用',selected?'ok':'mut'))+'</td><td>'+
+        (scene[0]==='meeting-dispatch'?'项目选填 · 督办按权益启用':planned?'项目侧独立催办待接入':'原型配置')+'</td></tr>';
+    }).join('');
+    const versionLabel=config.templateVersion?'项目管理 Agent v'+config.templateVersion:'尚未采用模板';
+    const rules=config.rules||{};
+    return '<div class="card pad ops-agent-enterprise"><div class="ops-tools">'+tenantSelect(tenant)+btn('查看开通项','navigate','catalog')+'</div>'+
+      '<div class="ops-heading"><div><h3>'+esc(tenantName(tenant))+'</h3><p class="ops-sub">'+esc(versionLabel)+
+      (config.templateVersion!==version?' · 平台可用 v'+version:'')+'</p></div>'+btn('配置企业场景','agent-scenes',tenant,'pri')+'</div>'+
+      layoutList(['场景','需开通能力','状态','执行范围'],rowsHtml)+
+      '<h3 class="ops-agent-rule-title">企业规则</h3><dl class="ops-agent-rules">'+enterpriseRules.map(([key,label])=>
+        '<div><dt>'+label+'</dt><dd>'+esc(rules[key]||'采用模板默认规则')+'</dd></div>').join('')+'</dl></div>';
   }
   function connectionPage(){
     return lead('数据与开放接口','运营核对商家接入资格，企业总部在工作台绑定数据源和数据范围。')+'<div class="card pad"><div class="ops-tools">'+tenantSelect(tenant)+'</div>'+layoutList(['连接对象','接入方式','对象范围','所需能力',''],connectors.map(([name,method,scope,policy,cap],i)=>'<tr><td><b>'+name+'</b></td><td>'+method+'</td><td>'+scope+'</td><td>'+status(tenant,cap)+'</td><td>'+btn('接入详情','connection',i)+'</td></tr>').join(''))+'</div>';
@@ -424,10 +477,142 @@
       layoutList(['时间','变更类型','商家 / 平台','变更内容'],changes().filter(match).map(c=>'<tr><td>'+date(c.at)+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.tenant?tenantName(c.tenant):'平台')+'</td><td>'+esc(c.summary)+'</td></tr>').join('')||'<tr><td colspan="4">暂无配置变更</td></tr>');
     return lead('调用与审计','按调用编号排障，按商家追溯配置变更。')+'<div class="card pad"><div class="ops-tools">'+btn('调用记录','audit-type','runs',auditType==='runs'?'pri':'')+btn('配置变更','audit-type','changes',auditType==='changes'?'pri':'')+tenantSelect(auditTenant,true)+(auditType==='runs'?'<input type="search" class="inp ops-query" data-query aria-label="搜索调用编号" placeholder="搜索调用编号" value="'+esc(query)+'"><label><input type="checkbox" data-opchange="fail" '+(failedOnly?'checked':'')+'> 仅失败</label>':'')+'</div>'+data+'</div>';
   }
+  function agentConfiguration(id){
+    const agent=agents.find(row=>row[2]===id);
+    const steps=id==='proj.follow'?['读取授权会议纪要','提取行动项并匹配项目任务','人工确认负责人、协办人和期限','项目服务校验后建单或关联任务']:
+      ['读取授权输入','生成带依据的结果草稿','核对后提交'];
+    const initial={version:1,prompt:promptSeeds[id],trigger:agent[4],steps,confirmation:agent[6]};
+    return read('agent.config.'+id,{revision:0,draft:null,releases:[initial]});
+  }
+  function configureAgentScenes(id, pending=null){
+    const part='agent.scenes.'+id, previous=companyAgentConfig(id);
+    const releases=agentConfiguration(projectAgentId).releases;
+    const current= pending||previous;
+    const fields=projectScenes.map(scene=>{
+      const [key,name,required,planned]=scene;
+      const unavailable=sceneMissing(id,required), checked=sceneEnabled(current.flags,scene,id);
+      return '<label class="pg-option"><input type="checkbox" data-agent-scene="'+key+'" '+(checked?'checked ':'')+
+        (!checked&&unavailable.length?'disabled':'')+'><span><b>'+name+'</b><small>'+
+        esc(unavailable.length?'缺少 '+unavailable.join('、'):'已具备开通条件')+
+        (planned?' · 督办执行待接入':'')+'</small></span></label>';
+    }).join('');
+    const versions=releases.map(release=>'<option value="'+release.version+'" '+(release.version===(current.templateVersion??releases[0].version)?'selected':'')+
+      '>项目管理 Agent v'+release.version+'</option>').join('');
+    const rules=enterpriseRules.map(([key,label])=>'<label class="field">'+label+
+      '<input class="inp" maxlength="180" data-enterprise-rule="'+key+'" placeholder="采用模板默认规则" value="'+esc(current.rules?.[key]||'')+'"></label>').join('');
+    const root=()=>document.querySelector('#modal');
+    const feedback=message=>{root().querySelector('[data-feedback]').textContent=message;};
+    modal('企业配置 · '+esc(tenantName(id)),'<label class="field">采用模板版本<select id="enterpriseAgentVersion" class="inp">'+versions+'</select></label>'+
+      fields+'<h3 class="ops-agent-rule-title">企业规则</h3>'+rules+
+      '<p class="ops-sub">企业规则将随本商家配置保存，执行服务接入后按结构化规则运行。</p><p data-feedback role="status"></p>','预览变更',()=>{
+      if(!isActive(id)||companyAgentConfig(id).revision!==previous.revision){feedback('账号或配置已更新，请重新打开。');return;}
+      const flags=Object.fromEntries([...root().querySelectorAll('[data-agent-scene]')].map(input=>[input.dataset.agentScene,input.checked]));
+      const blocked=projectScenes.find(([key,,required])=>flags[key]&&sceneMissing(id,required).length);
+      if(blocked){feedback(blocked[1]+'缺少 '+sceneMissing(id,blocked[2]).join('、'));return;}
+      const templateVersion=Number(root().querySelector('#enterpriseAgentVersion').value);
+      const nextRules=Object.fromEntries([...root().querySelectorAll('[data-enterprise-rule]')].map(input=>[input.dataset.enterpriseRule,input.value.trim()]));
+      const next={revision:previous.revision+1,flags,templateVersion,rules:nextRules};
+      const updates=projectScenes.filter(scene=>flags[scene[0]]!==sceneEnabled(previous.flags,scene,id)).map(([key,name])=>(flags[key]?'启用 ':'停用 ')+name);
+      if(templateVersion!==previous.templateVersion)updates.unshift((previous.templateVersion?'更换模板版本至 v':'采用模板 v')+templateVersion);
+      const ruleChanges=enterpriseRules.filter(([key])=>nextRules[key]!==String(previous.rules?.[key]||''));
+      if(!updates.length&&!ruleChanges.length){feedback('当前配置没有改动。');return;}
+      const before=releases.find(release=>release.version===previous.templateVersion);
+      const after=releases.find(release=>release.version===templateVersion);
+      const versionDiff=before&&after&&before!==after?'<p class="ops-sub">模板差异 · '+[
+        before.trigger===after.trigger?'':'触发条件',
+        before.prompt===after.prompt?'':'系统提示词',
+        JSON.stringify([before.steps,before.stepPoints])===JSON.stringify([after.steps,after.stepPoints])?'':'执行流程',
+        before.confirmation===after.confirmation?'':'人工确认与权限'
+      ].filter(Boolean).join('、')+'</p>':'';
+      const ruleDiff=ruleChanges.map(([key,label])=>'<li><b>'+label+'</b><div>'+esc(previous.rules?.[key]||'跟随模板')+' → '+esc(nextRules[key]||'跟随模板')+'</div></li>').join('');
+      modal('确认企业配置 · '+esc(tenantName(id)),'<ul class="ops-agent-diff">'+updates.map(line=>'<li>'+esc(line)+'</li>').join('')+ruleDiff+
+        '</ul>'+versionDiff+'<p data-feedback role="status"></p>','确认保存',()=>{
+        if(!isActive(id)||companyAgentConfig(id).revision!==previous.revision){feedback('账号或配置已更新，请重新打开。');return;}
+        if(projectScenes.some(([key,,required])=>flags[key]&&sceneMissing(id,required).length)){feedback('开通项已变化，请返回修改。');return;}
+        save(part,next);event('Agent 场景配置',id,[...updates,...ruleChanges.map(([,label])=>'更新'+label)].join('、'));
+        closeModal();refresh();toast('企业配置已保存','ok');
+      },true);
+      const back=root().querySelector('[data-mc]');back.textContent='返回修改';back.onclick=()=>configureAgentScenes(id,next);
+    },true);
+  }
+  function maintainAgent(id){
+    const [name]=agents.find(row=>row[2]===id);
+    const part='agent.config.'+id;
+    const previous=agentConfiguration(id), active=previous.releases[0];
+    const draft=previous.draft||active;
+    const modalRoot=()=>document.querySelector('#modal');
+    const field=(label,markup)=>'<label class="field"><span>'+label+'</span>'+markup+'</label>';
+    const input=(key,value)=>'<input class="inp" id="'+key+'" maxlength="300" value="'+esc(value)+'">';
+    const textarea=(key,value,rows)=>'<textarea class="inp" id="'+key+'" rows="'+rows+'" maxlength="12000">'+esc(value)+'</textarea>';
+    const versions=previous.releases.map(release=>'<option value="'+release.version+'">v'+release.version+(release===active?' · 当前发布':'')+'</option>').join('');
+    const stepRow=(text='',point='system')=>'<tr data-agent-step><td><input class="inp" data-step-text aria-label="执行动作" value="'+esc(text)+'"></td>'+
+      '<td><select class="inp" data-step-point aria-label="处理方式"><option value="system">系统执行</option><option value="human" '+(point==='human'?'selected':'')+'>人工确认</option></select></td>'+
+      '<td><button type="button" class="btn sm gho" data-move-step="up" aria-label="上移步骤">上移</button> <button type="button" class="btn sm gho" data-remove-step aria-label="删除步骤">删除</button></td></tr>';
+    const points=version=>version.stepPoints||version.steps.map(step=>step.startsWith('人工确认')?'human':'system');
+    const stepRows=version=>version.steps.map((step,index)=>stepRow(step,points(version)[index])).join('');
+    const contents='<p class="ops-sub">当前发布 v'+active.version+(previous.draft?' · 有已保存草稿':'')+'。提示词和流程在原型中按同一版本保存。</p>'+
+      field('触发条件',input('agentTrigger',draft.trigger))+
+      field('系统提示词',textarea('agentPrompt',draft.prompt,6))+
+       '<section aria-label="执行流程"><h3 class="ops-agent-rule-title">执行流程</h3><div id="agentSteps">'+layoutList(['执行动作','处理方式','排序与操作'],stepRows(draft))+'</div>'+
+      '<button type="button" class="btn sm" id="agentAddStep">添加步骤</button></section>'+
+      field('人工确认与权限',textarea('agentConfirmation',draft.confirmation,2))+
+      '<div class="ops-tools"><label class="ops-select">历史版本<select id="agentHistory">'+versions+'</select></label>'+
+      '<button type="button" class="btn sm" id="agentLoadHistory">载入编辑区</button>'+
+      '<button type="button" class="btn sm" id="agentPublish" '+(previous.draft?'':'disabled')+'>发布已保存草稿</button></div><p data-feedback role="status"></p>';
+    modal(name+' · 提示词与流程',contents,'保存草稿',()=>{
+      const next=readForm();
+      if(!next.prompt||!next.trigger||!next.steps.length||!next.confirmation){feedback('请填齐提示词、触发条件、流程步骤和人工确认要求。');return;}
+      if(agentConfiguration(id).revision!==previous.revision){feedback('配置已有更新，请重新打开。');return;}
+      save(part,{...previous,revision:previous.revision+1,draft:next});
+      event('Agent 草稿保存','',name+' · 基于 v'+active.version);
+      maintainAgent(id);feedback('草稿已保存，可发布新版本。');
+    },true);
+    function feedback(message){modalRoot().querySelector('[data-feedback]').textContent=message;}
+    function readForm(){
+      const value=key=>modalRoot().querySelector('#'+key).value.trim();
+      const steps=[...modalRoot().querySelectorAll('[data-agent-step]')].map(row=>({
+        action:row.querySelector('[data-step-text]').value.trim(),point:row.querySelector('[data-step-point]').value
+      })).filter(step=>step.action);
+      return {trigger:value('agentTrigger'),prompt:value('agentPrompt'),steps:steps.map(step=>step.action),
+        stepPoints:steps.map(step=>step.point),confirmation:value('agentConfirmation')};
+    }
+    const stepBody=modalRoot().querySelector('#agentSteps tbody');
+    modalRoot().querySelector('#agentAddStep').onclick=()=>{
+      stepBody.insertAdjacentHTML('beforeend',stepRow());stepBody.lastElementChild.querySelector('input').focus();
+    };
+    stepBody.onclick=event=>{
+      const row=event.target.closest('[data-agent-step]');
+      if(!row)return;
+      if(event.target.matches('[data-remove-step]'))row.remove();
+      if(event.target.matches('[data-move-step]'))row.previousElementSibling?.before(row);
+    };
+    modalRoot().querySelector('#agentLoadHistory').onclick=()=>{
+      const version=Number(modalRoot().querySelector('#agentHistory').value);
+      const release=previous.releases.find(row=>row.version===version);
+      for(const [field,value] of Object.entries({agentTrigger:release.trigger,agentPrompt:release.prompt,agentConfirmation:release.confirmation})){
+        modalRoot().querySelector('#'+field).value=value;
+      }
+      stepBody.innerHTML=stepRows(release);
+      feedback('已载入 v'+version+'，保存草稿后可重新发布。');
+    };
+    modalRoot().querySelector('#agentPublish').onclick=()=>{
+      const saved=previous.draft;
+      if(JSON.stringify(readForm())!==JSON.stringify({trigger:saved.trigger,prompt:saved.prompt,steps:saved.steps,stepPoints:points(saved),confirmation:saved.confirmation})){feedback('编辑区有未保存的改动，请先保存草稿。');return;}
+      const nextVersion=active.version+1;
+      modal('发布 '+name+' v'+nextVersion,'<p>提示词、触发条件、执行流程和人工确认要求将一起记录为 v'+nextVersion+'。</p><p data-feedback role="status"></p>','确认发布',()=>{
+        if(agentConfiguration(id).revision!==previous.revision){feedback('配置已有更新，请重新打开。');return;}
+        const release={...previous.draft,version:nextVersion,at:new Date().toISOString()};
+        save(part,{revision:previous.revision+1,draft:null,releases:[release,...previous.releases]});
+        event('Agent 配置发布','',name+' · v'+nextVersion);
+        closeModal();refresh();toast('配置版本 v'+nextVersion+' 已发布到原型','ok');
+      });
+    };
+  }
   function showAgent(id){
     const agent=agents.find(a=>a[2]===id);
-    const [name,cap,,version,trigger,tools,scope]=agent;
-    modal(name,'<dl class="ops-dl"><dt>技术维护</dt><dd>'+own+' · v'+version+'</dd><dt>商家与开通条件</dt><dd>'+esc(tenantName(tenant))+' · '+product(cap).name+'</dd><dt>触发与工具</dt><dd>'+trigger+' · '+tools+'</dd><dt>业务端授权</dt><dd>'+scope+'</dd></dl><p class="ops-sub">本地校验只检查商家开通条件，正式调用还需核验使用者身份与数据范围。</p>','校验开通条件',()=>{
+    const [name,cap,,version,,tools]=agent;
+    const active=agentConfiguration(id).releases[0];
+    modal(name,'<dl class="ops-dl"><dt>技术维护</dt><dd>'+own+' · v'+version+'</dd><dt>商家与开通条件</dt><dd>'+esc(tenantName(tenant))+' · '+product(cap).name+'</dd><dt>触发与工具</dt><dd>' +esc(active.trigger)+' · '+tools+'</dd><dt>业务端授权</dt><dd>'+esc(active.confirmation)+'</dd></dl><p class="ops-sub">本地校验只检查商家开通条件，正式调用还需核验使用者身份与数据范围。</p>','校验开通条件',()=>{
       const ok=enabled(tenant,cap);
       const entry={id:'CHECK-'+crypto.randomUUID().slice(0,8),tenant,agent:id,version,at:new Date().toISOString(),status:ok?'通过':'失败',code:ok?'GRANT_OK':'GRANT_DENIED',detail:ok?'商家能力已开通。正式调用需在业务端继续验权。':'请检查商家账号状态以及能力开通项。'};
       save('checks',[entry,...read('checks',[])]);closeModal();auditType='runs';auditTenant=tenant;failedOnly=false;query='';go('audit');diagnose(entry.id);
@@ -490,7 +675,10 @@
     if(ops==='project')openGrants(value);
     if(ops==='apply'||ops==='bundle')changeBundle(value,ops==='apply');
     if(ops==='pack')editPack(value);
+    if(ops==='agent-tab'){agentTab=value;refresh();}
     if(ops==='agent')showAgent(value);
+    if(ops==='agent-maintain')maintainAgent(value);
+    if(ops==='agent-scenes')configureAgentScenes(value);
     if(ops==='diagnose')diagnose(value);
     if(ops==='audit-type'){auditType=value;refresh();}
     if(ops==='cap'){
