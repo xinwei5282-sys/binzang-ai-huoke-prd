@@ -259,12 +259,35 @@ try {
   await waitFor(mobile + journey + '.pa-report-row');
   await screen('employee-report', 390, 844);
   await screen('employee-report-narrow', 320, 740);
+  const reportSpacing = async (group, rowKey) => evaluate(`(() => {
+    const group = document.querySelector(${JSON.stringify(mobile + group)});
+    const row = group.querySelector('[data-report-row-key=' + CSS.escape(${JSON.stringify(rowKey)}) + ']');
+    const sectionHead = group.querySelector('.pa-section-head').getBoundingClientRect();
+    const rowHead = row.querySelector('.pa-report-progress-head').getBoundingClientRect();
+    const select = row.querySelector('select').getBoundingClientRect();
+    const body = row.querySelector('.pa-report-item');
+    const contentTop = body.getBoundingClientRect().top + parseFloat(getComputedStyle(body).paddingBlockStart);
+    return {
+      topGap: Math.round(select.top - Math.max(sectionHead.bottom, rowHead.top)),
+      bottomGap: Math.round(contentTop - select.bottom),
+      touchHeight: Math.round(select.height),
+      horizontalOverflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  })()`);
+  const expectedReportSpacing = { topGap: 8, bottomGap: 8, touchHeight: 44, horizontalOverflow: 0 };
+  assert.deepEqual(await reportSpacing(portal, 'codex-lin'), expectedReportSpacing);
   await screen('employee-report', 390, 844);
+  assert.deepEqual(await reportSpacing(portal, 'codex-lin'), expectedReportSpacing);
   assert.equal(await evaluate("document.querySelectorAll('#projectAgentMobile textarea').length"), 0);
-  assert.ok(await evaluate(sel(mobile + journey) + '.getBoundingClientRect().top < innerHeight / 1.5'));
-  assert.ok(await evaluate("document.querySelector('#projectAgentMobile .pa-page-head p').textContent.includes('待确认')"));
+  assert.ok(await evaluate(sel(mobile + '.pa-report-group') + '.getBoundingClientRect().top < innerHeight / 1.5'));
+  assert.ok(await evaluate("document.querySelector('#projectAgentMobile .pa-page-head p').textContent.includes('待提交')"));
+  const reportRow = '[data-report-row-key="codex-lin"]';
+  await fill(mobile + portal + reportRow + ' select', 'proj-agent-journey', true);
+  assert.deepEqual(await reportSpacing(journey, 'codex-lin'), expectedReportSpacing);
+  assert.equal(await evaluate(sel(mobile + journey + reportRow) + '.querySelectorAll("textarea").length'), 0);
+  await fill(mobile + journey + reportRow + ' select', 'proj-agent-pilot', true);
   await click(mobile + portal + action('edit-report-row', 'codex-lin'));
-  assert.equal(await evaluate(sel(mobile + portal + ' .pa-report-item-action') + '.textContent'), '完成编辑');
+  assert.equal(await evaluate(sel(mobile + portal + ' .pa-report-item-action') + '.textContent'), '收起编辑');
   assert.match(await evaluate(sel(mobile + portal + ' .pa-report-project-label') + '.textContent'), /运营门户试点/);
   const originalText = await evaluate(sel(mobile + '[name=line-0]') + '.value');
   await fill(mobile + '[name=line-0]', '');
@@ -274,13 +297,11 @@ try {
   assert.match(await evaluate(sel(mobile + '[data-pa-error]') + '.textContent'), /请补齐/);
   await screen('employee-report-validation', 390, 844);
   await fill(mobile + '[name=line-0]', originalText);
-  await click(mobile + portal + '[data-report-move]');
   assert.deepEqual(await mobileSelectStyle(mobile + '[name=project-0]'), identitySelect);
   await fill(mobile + '[name=project-0]', 'proj-agent-journey', true);
   await click(mobile + action('toggle-report-project'));
   assert.deepEqual(await mobileSelectStyle(mobile + '[name=new-report-project]'), identitySelect);
-  await fill(mobile + '[name=new-report-project]', 'proj-growth');
-  await click(mobile + action('add-report-project'));
+  await fill(mobile + '[name=new-report-project]', 'proj-growth', true);
   await fill(mobile + growth + 'textarea', '已确认增长项目的调研方案。');
   await click(mobile + growth + action('add-report-row', 'proj-growth'));
   await fill(mobile + growth + '.pa-report-row:last-of-type textarea', '已补充客户访谈计划。');
@@ -313,8 +334,9 @@ try {
   assert.equal(await evaluate("!!document.querySelector('[data-pa=view-report-file][data-ref=" + documentFile.id + "]')"), false);
   await setUploadFiles(attachmentRow + '[data-pa-report-files]', ['prototype/assets/demo/README.md']);
   await waitFor(attachmentRow + '.pa-file-list li:nth-child(2)');
-  await click(mobile + action('toggle-voice', 'proj-agent-pilot'));
-  await click(mobile + action('add-voice-row', 'proj-agent-pilot'));
+  assert.doesNotMatch(await evaluate(sel(mobile + '[data-pa-form=submit-report]') + '.textContent'), /语音补充/);
+  await click(mobile + portal + action('add-report-row', 'proj-agent-pilot'));
+  await fill(mobile + portal + 'textarea', '补充门户联调进展。');
   await click(mobile + action('save-report-draft'));
   await goto('project-agent-mobile&actor=acct-employee-lin&tab=report');
   await waitFor(mobile + growth + '.pa-report-row');

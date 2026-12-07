@@ -28,7 +28,12 @@ test('drafts remain private and are published once under the corrected project',
   const base = seed(today);
   const rows = [{ id: 'codex-lin', project: 'proj-growth', text: '补齐接口检查项', source: 'Codex 演示记录' }];
   const draft = run(base, employee, 'save-report', { rows });
+  const { reportRows } = globalThis.projectAgentPilot;
+  assert.deepEqual(reportRows(base, employee, undefined, { includeSamples: false }), []);
+  assert.deepEqual(reportRows(draft, employee, undefined, { includeSamples: false }).map(row => row.text), ['补齐接口检查项']);
   assert.equal(forActor(draft, supervisor).reports.length, 0);
+  const delayed = apply(draft, { actor: employee, type: 'submit-report', at: '2026-11-28T10:00:00+08:00', workDate: draft.drafts[employee].workDate, rows });
+  assert.equal(delayed.reports[employee].workDate, draft.drafts[employee].workDate);
   const submitted = run(draft, employee, 'submit-report', { rows });
   assert.equal(forActor(submitted, supervisor).reports[0].rows[0].project, 'proj-growth');
   assert.equal(run(submitted, employee, 'submit-report', { rows }).reports[employee].version, 1);

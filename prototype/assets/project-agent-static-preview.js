@@ -1,6 +1,7 @@
 (() => {
   if (new URLSearchParams(location.search).get('preview') !== 'static') return;
   globalThis.projectAgentMeetingCaseOnly = true;
+  globalThis.projectAgentUseLocalReports = true;
 
   const day = offset => globalThis.projectAgentPilot.shiftDay(
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date()), offset);

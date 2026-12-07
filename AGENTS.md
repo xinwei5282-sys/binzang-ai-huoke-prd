@@ -26,6 +26,7 @@
 
 - 新建或修改后台页面时，先核对全局设计规范与项目 `DESIGN.md`。项目入口应直接引用已有共用字体、控件和样式规则。有实际项目差异时，在项目样式中局部覆盖，并在 `DESIGN.md` 记录适用页面与原因。
 - 商家工作台与平台运营后台共用 `prototype/assets/shared-typography.css` 和 `prototype/assets/shared-select.css`。交付时使用 `codex-verify --focus workspace-style` 检查实际运行样式。
+- 修改已有下拉前，先在 `DESIGN.md` 查询间距和控件要求，在 `prototype/assets/shared-select.css` 及目标页样式中查现有箭头、内边距与容器覆盖。移动日报的项目下拉由 `workspace-style` 在 320px 和 390px 查询实际渲染，校验默认及切换后的间距和尺寸。控件缺失或偏离规范均判失败。
 
 ## 验收
 

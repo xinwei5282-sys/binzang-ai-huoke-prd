@@ -205,6 +205,70 @@ async function checkOperationsControls() {
   console.log(`PASS ${width}x${height}: 运营后台 ${result.actual.length} 个表单控件`);
 }
 
+async function checkMobileReportProject() {
+  for (const viewport of [320, 390]) {
+    const result = await evaluate(`(async () => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;left:0;top:0;height:100%;border:0;z-index:99999';
+      frame.style.width = '${viewport}px';
+      const route = new URL(location.pathname, location.href);
+      route.search = 'review=project-agent-mobile&actor=acct-employee-lin&preview=static&tab=report';
+      frame.src = route;
+      document.body.append(frame);
+
+      try {
+        const rowSelector = '[data-report-row-key="collected-portal-progress"]';
+        const selectSelector = '.pa-report-progress-head select';
+        const deadline = Date.now() + 6000;
+        const ready = () => frame.contentDocument?.querySelector(rowSelector)?.querySelector(selectSelector)?.getClientRects().length;
+        while (!ready() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
+        if (!ready()) return null;
+
+        const page = frame.contentDocument;
+        const app = frame.contentWindow;
+        const measure = () => {
+          const row = page.querySelector(rowSelector);
+          const select = row.querySelector(selectSelector);
+          const bounds = select.getBoundingClientRect();
+          const group = row.closest('[data-pa-report-project]');
+          const headline = group.querySelector('.pa-section-head').getBoundingClientRect();
+          const field = row.querySelector('.pa-report-progress-head').getBoundingClientRect();
+          const body = row.querySelector('.pa-report-item');
+          const contentStart = body.getBoundingClientRect().top + parseFloat(app.getComputedStyle(body).paddingBlockStart);
+          const style = app.getComputedStyle(select);
+          const identityStyle = app.getComputedStyle(page.querySelector('#projectAgentMobile [data-pa-account]'));
+          const selectStyle = computed => [computed.appearance, computed.backgroundImage, computed.backgroundPosition, computed.paddingInlineEnd];
+          return {
+            width: app.innerWidth,
+            project: group.dataset.paReportProject,
+            topGap: Math.round(bounds.top - Math.max(headline.bottom, field.top)),
+            bottomGap: Math.round(contentStart - bounds.bottom),
+            height: Math.round(bounds.height),
+            overflow: page.documentElement.scrollWidth - page.documentElement.clientWidth,
+            sharedSelect: style.backgroundImage !== 'none' &&
+              JSON.stringify(selectStyle(style)) === JSON.stringify(selectStyle(identityStyle)),
+          };
+        };
+
+        const before = measure();
+        const select = page.querySelector(rowSelector).querySelector(selectSelector);
+        select.value = 'proj-agent-journey';
+        select.dispatchEvent(new app.Event('change', { bubbles: true }));
+        return { before, after: measure() };
+      } finally {
+        frame.remove();
+      }
+    })()`, true);
+
+    const area = `${viewport}px 移动端日报项目下拉`;
+    assert.ok(result, `${area}：找不到可见的演示日报下拉，请核对路由和数据`);
+    const expected = { width: viewport, topGap: 8, bottomGap: 8, height: 44, overflow: 0, sharedSelect: true };
+    assert.deepEqual(result.before, { ...expected, project: 'proj-agent-pilot' }, `${area}：默认状态偏离规范`);
+    assert.deepEqual(result.after, { ...expected, project: 'proj-agent-journey' }, `${area}：切换项目后偏离规范`);
+    console.log(`PASS ${area}：标准箭头、上下各 8px、44px 高，切换项目后复测通过`);
+  }
+}
+
 try {
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
@@ -214,6 +278,7 @@ try {
     await delay(100);
   }
   await checkOperationsControls();
+  if (mobile) await checkMobileReportProject();
   await evaluate("reviewState('home');setWorkHubAccount('acct-boss');clearWorkTaskFilters()");
   assert.equal(await evaluate("document.body.classList.contains('login-active')"), false);
   await click('[data-act=filter-work-task-status][data-status=pending]');

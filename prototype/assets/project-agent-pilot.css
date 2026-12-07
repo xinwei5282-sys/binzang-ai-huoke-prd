@@ -334,8 +334,6 @@ body.pa-mobile-open { background: var(--surface-2); overflow: auto; height: auto
 }
 .pa-report-editor [aria-invalid="true"] { border-color: var(--danger); }
 .pa-inline-error { margin: 0; color: var(--danger); font-size: 14px; }
-.pa-report-row-links { display: grid; gap: 0; }
-.pa-report-row-links .pa-source:empty { display: none; }
 .pa-report-group-actions { padding: 0; }
 #projectAgentMobile .pa-report-group-actions .btn {
   padding: 0 6px; border-color: transparent; background: transparent; color: var(--brand-d); font-size: 14px;

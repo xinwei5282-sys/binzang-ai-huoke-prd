@@ -317,24 +317,35 @@
     return { focus, actions, tasks };
   }
 
-  function reportRows(state, actor, workDate = shiftDay(state.day, -1)) {
+  const collectedReportCase = {
+    id: 'collected-portal-progress', project: pilotId, task: 'integration',
+    text: '今日进展\n已整理门户接口字段，补充请求校验及联调用例。\n\n待确认\n测试账号尚未开通，权限场景待复测。\n\n下一步\n账号开通后复测权限，并回填联调结果。',
+    source: '自动采集 · 演示',
+    details: '采集来源：Codex 工作记录（原型演示）。关联任务：接口联调。',
+  };
+
+  function reportRows(state, actor, workDate = shiftDay(state.day, -1), { includeSamples = true, includeCollectedCase = false } = {}) {
     if (!canWork(state, actor)) return [];
     const firstDemoDate = shiftDay(state.day, -1);
     const saved = state.drafts[actor];
     const draft = (saved?.workDate || firstDemoDate) === workDate ? saved : null;
-    const rows = draft ? structuredClone(draft.rows) : [];
+    const rows = draft ? structuredClone(draft.rows.filter(row => canAccess(state, actor, row.project))) : [];
     const earlierRows = reportsByAuthor(state, actor).filter(report => report.workDate < workDate).flatMap(report => report.rows);
     const known = new Set([...(draft?.seen || []), ...earlierRows.map(row => row.id)]);
     rows.forEach(row => known.add(row.id));
-    if (!draft && workDate === firstDemoDate && actor === roles.employee) rows.push({
+    if (includeSamples && !draft && workDate === firstDemoDate && actor === roles.employee) rows.push({
       id: 'codex-lin', project: pilotId, task: 'integration',
       text: '已补充接口请求校验及联调用例，待在测试环境验证。',
       source: 'Codex 演示记录', details: '项目工作区样例 · API-42 · 增加鉴权检查及联调用例。测试环境验证结果尚未提交。',
     });
-    if (!draft && workDate === firstDemoDate) journeySteps.filter(step => step.owner === actor).forEach(step => rows.push({
+    if (includeSamples && !draft && workDate === firstDemoDate) journeySteps.filter(step => step.owner === actor).forEach(step => rows.push({
       id: 'report-' + step.id, project: journeyId, task: step.id,
       text: step.sample, source: '全链路演示记录', details: step.title,
     }));
+    if (includeCollectedCase && !draft && actor === roles.employee &&
+      canAccess(state, actor, pilotId) && !reportForDate(state, actor, workDate)) {
+      rows.push({ ...collectedReportCase });
+    }
     const projectRows = state.feed.filter(entry => entry.actor === actor && canAccess(state, actor, entry.project) &&
       (workDate === firstDemoDate || localDay(entry.at) >= workDate));
     projectRows.forEach(entry => {
@@ -538,7 +549,9 @@
       case 'save-report':
       case 'submit-report': {
         requireValue(canWork(state, actor), '当前账号没有日报权限');
-        const workDate = reportWorkDate(at);
+        const currentWorkDate = reportWorkDate(at);
+        const savedDate = state.drafts[actor]?.workDate;
+        const workDate = date(savedDate) && action.workDate === savedDate && savedDate <= currentWorkDate ? savedDate : currentWorkDate;
         requireValue(!action.workDate || action.workDate === workDate, '日报日期已变化，请返回日报页重新确认');
         const prior = reportForDate(state, actor, workDate);
         if (prior && !action.revise) return previous;
@@ -660,6 +673,6 @@
   globalThis.projectAgentPilot = {
     roles, people, pilotId, existingId, journeyId, journeySteps, caseTasks, key, seed, extendJourney, apply, forActor, projectBrief, briefPeriod, deliverableOptions, taskDeliverables, reportRows, canAccess, manages, nameForProject, blockerLabel, taskLabel,
     localDay, shiftDay, taskRole, assignedRoles, reviewerForTask, mobileWork, projectProgress, taskProgressStatus,
-    reportWorkDate, reportForDate, personalReports,
+    reportWorkDate, reportForDate, personalReports, collectedReportCase,
   };
 })();
