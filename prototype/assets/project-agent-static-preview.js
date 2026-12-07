@@ -45,7 +45,9 @@
       '/pilot/api/project-info': project && reportProjects.includes(project)
         ? { name: project.name, editable: false, goal: '按评审确认的范围推进交付。', deadline: day(7) } : null,
       '/pilot/api/project-knowledge': project && reportProjects.includes(project) ? { documents: [] } : null,
-      '/pilot/api/project-task': url.searchParams.get('view') === 'minutes' ? { description } : task,
+      '/pilot/api/project-task': url.searchParams.get('view') === 'minutes'
+        ? { description, sample_record: recording, action_items: list }
+        : task,
     };
     const result = routes[url.pathname];
     return new Response(JSON.stringify(result || { error: '静态预览中暂无该内容。' }),

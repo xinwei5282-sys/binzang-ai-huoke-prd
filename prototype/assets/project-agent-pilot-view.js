@@ -1139,15 +1139,16 @@
           '<p class="pa-form-context">模拟录音 · ' + timerText(counter()) + '</p>') +
         '<label class="pa-choice"><input type="checkbox" name="fail" value="1"> 模拟一次转写失败</label>' + footer('保存并生成纪要'));
   }
-  function showMobileMeeting(item) {
-    if (!bridge.openMobileMeeting?.(item.id, renderMobile)) return;
-    if (item.audioKey || item.sampleAudioUrl) {
-      const source = document.querySelector('#modal .meeting-source');
-      const player = item.sampleAudioUrl ? '<audio controls preload="none" aria-label="示例录音" src="' + escape(item.sampleAudioUrl) + '"></audio>' : meetingAudio(item);
-      source?.insertAdjacentHTML('afterend', player);
-      if (item.audioKey) loadPlayer(document.querySelector('#modal'));
-    }
-    document.querySelector('#modal [data-summary-section="actions"]')?.scrollIntoView({block:'start'});
+  function showMobileMeeting(item, onSaved) {
+    const dialog = bridge.openMobileMeeting?.(item.id, () => {
+      renderMobile();
+      onSaved?.();
+    });
+    if (!dialog || (!item.audioKey && !item.sampleAudioUrl)) return;
+    const source = dialog.querySelector('.pa-mobile-meeting-source');
+    const player = item.sampleAudioUrl ? '<audio controls preload="none" aria-label="示例录音" src="' + escape(item.sampleAudioUrl) + '"></audio>' : meetingAudio(item);
+    source?.insertAdjacentHTML('beforeend', player);
+    if (item.audioKey) loadPlayer(dialog);
   }
 
   function recordingDetail(state, view) {
@@ -1672,24 +1673,48 @@
     };
   }
 
-  function sampleRecordingFlow(record, account) {
-    if (bridge.account() !== account || !bridge.mobileMeetingOptions?.().canRecord) return '';
-    const key = String(record.id);
-    const meeting = bridge.mobileRecordedMeetings(account).find(item => item.sampleRecordingKey === key && item.ownerAccountId === account);
-    const tasks = meeting?.savedActionTasks || [];
-    const waiting = meeting?.stage === 'ready' ? unassignedMeetingActions(meeting) : 0;
-    const step = !meeting ? 0 : meeting.status === 'processing' || meeting.stage === 'failed' ? 1 :
-      waiting || !tasks.length ? 2 : tasks.some(task => task.status === 'pending') ? 3 : 4;
-    const status = ['待解析', meeting?.stage === 'failed' ? '解析失败' : '正在解析', waiting ? '解析完成 · ' + waiting + ' 项待分配' : '行动项已确认',
-      '已派发 · 等待主办人接手', '主办人已接手'][step];
-    const steps = ['录音', '解析纪要', '待分配', '已派发', '已接手'];
-    return '<div class="pa-evidence" data-sample-meeting-flow><ol class="meeting-task-stages" aria-label="示例录音流程">' +
-      steps.map((label, index) => '<li' + (index === step ? ' aria-current="step"' : index < step ? ' class="done"' : '') + '>' + label + '</li>').join('') +
-      '</ol><p role="status"><strong>' + status + '</strong></p><div class="pa-actions">' +
-      (!meeting ? '<button type="button" class="btn pri" data-pa="parse-sample-meeting" data-ref="' + escape(key) +
-        '" data-title="' + escape(record.meeting_title) + '" data-audio="' + escape(record.audio_url) + '">开始解析</button>' :
-        meeting.stage === 'failed' ? btn('重试解析', 'mobile-meeting', meeting.id, true) : meeting.stage === 'ready' ?
-          btn(waiting ? '分配待办' : '查看纪要与待办', 'mobile-meeting', meeting.id, true) : '') + '</div></div>';
+  function renderSampleMeetingActions(body, data) {
+    const record = data.sample_record;
+    if (!record || !Array.isArray(data.action_items)) return;
+    const account = actor;
+    const sourceKey = 'detail:' + record.id;
+    const meeting = bridge.mobileRecordedMeetings?.(account).find(item =>
+      item.sampleRecordingKey === sourceKey && item.ownerAccountId === account);
+    const statusLabels = { pending: '待接手', confirmed: '已接手', running: '办理中', review: '待复核', returned: '退回补充', ready: '已办结' };
+    const sourceItems = new Map(data.action_items.map(item => ['source-' + item.id, item]));
+    const projects = new Map(bridge.mobileMeetingOptions?.().projects || []);
+    const items = meeting?.actionItems || [...sourceItems].map(([id, item]) => ({ id, title:item.title }));
+    const rows = items.map(item => {
+      const task = meeting?.savedActionTasks?.find(task => task.sourceActionId === item.id);
+      const status = task ? statusLabels[task.status] || '已派发' : item.linkedTaskId ? '已关联待办' : item.confirmed ? '已确认' : '待分配';
+      const project = item.taskProjectId === undefined ? sourceItems.get(item.id)?.project_name :
+        item.taskProjectId ? projects.get(item.taskProjectId) : '独立事项';
+      return '<div class="pa-evidence"><b>' + escape(item.title) + '</b>' + chip(status, status === '待分配' ? 'warn' : 'neutral') +
+        (project || item.ownerId ? '<p>' + escape([project, item.ownerId ? person(item.ownerId) : ''].filter(Boolean).join(' · ')) + '</p>' : '') + '</div>';
+    }).join('');
+    const canEdit = bridge.account() === account && bridge.mobileMeetingOptions?.().canRecord;
+    const container = document.createElement('div');
+    container.innerHTML = section('对应待办', rows || '<p class="pa-empty">这条录音暂无对应待办。</p>',
+      canEdit && rows ? '<button class="btn pri" type="button" data-sample-assign>' +
+        (meeting && !unassignedMeetingActions(meeting) ? '查看待办' : '分配待办') + '</button>' : '');
+    const actionsSection = container.firstElementChild;
+    actionsSection.dataset.sampleMeetingActions = '';
+    const previous = body.querySelector('[data-sample-meeting-actions]');
+    if (previous) previous.replaceWith(actionsSection);
+    else body.prepend(actionsSection);
+    const button = body.querySelector('[data-sample-assign]');
+    if (button) button.onclick = () => {
+      const audio = record.audio_url ? new URL(record.audio_url, location.href) : null;
+      const draft = meeting || bridge.importSampleMeetingDraft?.({
+        sampleRecordingKey: sourceKey,
+        sampleAudioUrl: audio?.origin === location.origin ? audio.href : '',
+        recordingName: record.meeting_title,
+        summary: data.description?.split('\n\n录音转写\n', 1)[0],
+        actionItems: data.action_items.map(item => ({id:'source-' + item.id, title:item.title, confirmed:false, selected:true})),
+      });
+      if (!draft) return;
+      showMobileMeeting(draft, () => renderSampleMeetingActions(body, data));
+    };
   }
 
   async function loadMeetingTasks(host, account) {
@@ -1761,8 +1786,7 @@
             '</span></button>' +
             (task.audio_url ? '<button type="button" class="pa-ref-audio-toggle" aria-label="播放录音" data-audio-toggle>' +
               '<img src="assets/demo/meeting-workbench/play.png" alt=""></button><audio preload="none" src="' + escape(task.audio_url) + '" data-reference-audio></audio>' : '') +
-            '<button type="button" class="pa-ref-record-more" aria-label="查看示例原纪要"' + trigger + '>' + icon('next') + '</button></article>' +
-            sampleRecordingFlow(task, account);
+            '<button type="button" class="pa-ref-record-more" aria-label="查看示例录音详情"' + trigger + '>' + icon('next') + '</button></article>';
         }).join('');
         if (meetings.length) host.parentElement.querySelector('[data-pa-meeting-empty]')?.remove();
         if (caseOnly) {
@@ -2043,7 +2067,7 @@
   }
 
   window.addEventListener('work-meeting-parsed', () => {
-    if (mobile && (panel === 'record' || panel === 'tasks') && !document.querySelector('#mask.show')) renderMobile();
+    if (mobile && (panel === 'record' || panel === 'tasks') && !document.querySelector('dialog[open], #mask.show')) renderMobile();
   });
 
   function renderMobile() {
@@ -2320,7 +2344,7 @@
           onSettled: meeting => {
             if (actor !== account || panel !== 'record') return;
             renderMobile();
-            if (meeting.stage === 'ready' && !document.querySelector('#mask.show')) showMobileMeeting(meeting);
+            if (meeting.stage === 'ready' && !document.querySelector('dialog[open], #mask.show')) showMobileMeeting(meeting);
           },
         });
         if (!item) throw new Error('保存失败，请检查会议权限及文件格式。');
@@ -2519,18 +2543,6 @@
       }
       else if (action === 'simulate-overdue') { act(action, { id }); if (!mobile) openDesk('blocker', id); update(); }
       else if (action === 'retry-recording') { act(action, { id }); notices = '已生成纪要草稿。'; renderMobile(); }
-      else if (action === 'parse-sample-meeting') {
-        requireFeature('extract');
-        if (!bridge.mobileMeetingAccount(actor) || bridge.mobileRecordedMeetings(actor).some(item =>
-          item.sampleRecordingKey === id && item.ownerAccountId === actor)) return;
-        const audio = control.dataset.audio ? new URL(control.dataset.audio, location.href) : null;
-        const sample = bridge.submitMobileMeeting(new File([], '示例录音.ogg', {type:'audio/ogg'}), {
-          sampleRecordingKey: id,
-          sampleAudioUrl: audio?.origin === location.origin ? audio.href : '',
-          recordingName: control.dataset.title,
-        });
-        if (sample) renderMobile();
-      }
       else if (action === 'mobile-meeting') {
         const meeting = bridge.mobileRecordedMeetings?.(actor).find(item => item.id === id);
         if (meeting?.stage === 'ready') showMobileMeeting(meeting);
@@ -2741,7 +2753,7 @@
   }
 
   globalThis.projectAgentPilotView = {
-    connect, mountMobile, desktopEntry, renderProjectPane, read, workItems, projectTaskRows, projectDeliverableRows, archiveRecords,
+    connect, mountMobile, desktopEntry, renderSampleMeetingActions, renderProjectPane, read, workItems, projectTaskRows, projectDeliverableRows, archiveRecords,
     openDesk, activateDesktop, reschedule, moveDeadline, projectMeetingMaterials,
   };
 })();

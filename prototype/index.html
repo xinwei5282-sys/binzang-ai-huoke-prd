@@ -1279,7 +1279,7 @@ button.schedule-event:hover{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="assets/project-agent-pilot.css?v=knowledge-followups-report-groups">
 <link rel="stylesheet" href="assets/project-agent-mobile.css?v=10">
-<link rel="stylesheet" href="assets/project-agent-reference.css?v=shared-mobile-workbench">
+<link rel="stylesheet" href="assets/project-agent-reference.css?v=mobile-assignment-details">
 <link rel="stylesheet" href="assets/shared-select.css">
 <link rel="stylesheet" href="assets/shared-typography.css"></head>
 <body class="login-active" data-customer="general">
@@ -2247,9 +2247,9 @@ button.schedule-event:hover{text-decoration:underline}
 <dialog id="projectAgentAttachment" data-preserve-work-copy aria-labelledby="projectAgentAttachmentTitle"></dialog>
 <script src="assets/project-entitlements.js"></script>
 <script src="assets/project-agent-pilot.js?v=mobile-project-management"></script>
-<script src="assets/project-agent-static-preview.js?v=1"></script>
-<script src="assets/pilot-project-task-detail.js?v=13"></script>
-<script src="assets/project-agent-pilot-view.js?v=sample-recording-flow"></script>
+<script src="assets/project-agent-static-preview.js?v=mobile-assignment-details"></script>
+<script src="assets/pilot-project-task-detail.js?v=mobile-assignment-details"></script>
+<script src="assets/project-agent-pilot-view.js?v=mobile-assignment-details"></script>
 <script src="assets/project-reports-demo.js"></script>
 <script src="assets/project-materials-demo.js"></script>
 <script src="assets/project-flow-demo.js"></script>
@@ -3181,6 +3181,9 @@ function openEnterpriseMeetingDetail(id,onSaved){
   },true);
   const root=$('#modal');
   root.classList.add('wide','meeting-detail-modal');layoutMeetingWorkspace();
+  bindMeetingActionEditor(root,meeting,people,evidenceButton);
+}
+function bindMeetingActionEditor(root,meeting,people,evidenceButton){
   const list=root.querySelector('[data-meeting-action-list]');
   root.querySelector('[data-add-meeting-action]')?.addEventListener('click',()=>{
     list.insertAdjacentHTML('beforeend',meetingActionRow(meeting,{id:crypto.randomUUID(),title:'',supervised:false},people,true,evidenceButton));
@@ -3225,15 +3228,45 @@ function openEnterpriseMeetingDetail(id,onSaved){
   });
 
 }
-function confirmMeetingActionItems(id){
+function openMobileMeetingAssignment(id,onSaved){
+  const meeting=WORK_HUB_MEETINGS.find(item=>item.id===id);
+  if(!canReadMeeting(meeting))return null;
+  const editable=meetingAccess('上传资料');
+  const people=meetingAssignees();
+  const evidenceButton=()=>'';
+  const dialog=document.createElement('dialog');
+  dialog.className='pa-task-dialog pa-meeting-dialog pa-mobile-assignment';
+  dialog.setAttribute('aria-labelledby','mobileMeetingAssignmentTitle');
+  dialog.innerHTML='<header><form method="dialog"><button type="submit">返回录音详情</button></form></header>'+
+    '<h2 class="pa-meeting-title" id="mobileMeetingAssignmentTitle">分配待办</h2>'+
+    '<div class="pa-task-dialog-content"><div class="pa-mobile-meeting-source"><p>'+safeText(meeting.name)+'</p></div>'+
+    '<div data-meeting-action-list>'+meeting.actionItems.map(item=>meetingActionRow(meeting,item,people,editable,evidenceButton)).join('')+'</div>'+
+    (editable?'<button class="btn" type="button" data-add-meeting-action>新增待办</button>':'')+
+    '<p class="pa-form-error" role="alert" hidden></p></div>'+
+    (editable?'<footer><button type="button" class="btn pri" data-mobile-dispatch>'+
+      (meetingDispatchEnabled()?'派发所选待办':'确认所选行动项')+'</button></footer>':'');
+  bindMeetingActionEditor(dialog,meeting,people,evidenceButton);
+  dialog.querySelector('[data-mobile-dispatch]')?.addEventListener('click',()=>{
+    if(confirmMeetingActionItems(id,dialog)){dialog.close();onSaved?.();return;}
+    const error=dialog.querySelector('[role="alert"]');
+    error.textContent='请检查所选待办的名称、项目归属、主办人和截止日期。';
+    error.hidden=false;
+    error.scrollIntoView({block:'nearest'});
+  });
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+function confirmMeetingActionItems(id,root=$('#modal')){
   const meeting=WORK_HUB_MEETINGS.find(item=>item.id===id);
   if(!canReadMeeting(meeting)||!meetingAccess('上传资料'))return false;
   const stored=JSON.parse(localStorage.getItem(meetingRecordPrefix()+id)||'null');
   if(stored&&JSON.stringify(stored)!==JSON.stringify(meeting)){toast('纪要或待办已更新，请刷新后重试','warn');return false;}
   const canCreateTask=meetingDispatchEnabled();
   const items=new Map(meeting.actionItems.map(item=>[item.id,item]));
-  const rows=[...document.querySelectorAll('#modal [data-action-row]')];
-  const locked=new Set([...document.querySelectorAll('#modal [data-locked-action]')].map(row=>row.dataset.lockedAction));
+  const rows=[...root.querySelectorAll('[data-action-row]')];
+  const locked=new Set([...root.querySelectorAll('[data-locked-action]')].map(row=>row.dataset.lockedAction));
   const kept=new Set([...locked,...rows.map(row=>row.dataset.actionRow)]);
   const savedTasks=new Map((meeting.savedActionTasks||[]).map(task=>[task.id,task]));
   const deleted=new Set(meeting.deletedActionTaskIds||[]);
@@ -6827,12 +6860,16 @@ if(meetingMinutesPanel&&!meetingMinutesPanel.querySelector('[data-meeting-bounda
         .map(task=>({...task,projectName:WORK_HUB_PROJECTS.find(project=>project.id===task.projectId&&canCurrentAccountAccessProject(project))?.name}))
       : [],
     submitMobileMeeting: (file,options) => submitWorkMeetingUpload(file,{...options,mobileRecording:true}),
-    retryMobileMeeting: retryWorkMeetingParsing,
-    openMobileMeeting: (id,onSaved) => {
-      const item=WORK_HUB_MEETINGS.find(meeting=>meeting.id===id);
-      if(!canReadMeeting(item))return false;
-      openEnterpriseMeetingDetail(id,onSaved);return true;
+    importSampleMeetingDraft: options => {
+      if(!meetingAccess('上传资料')||!options.actionItems.length)return null;
+      const item=createWorkMeetingItem({name:'示例录音',type:'audio/ogg'},{...options,mobileRecording:true});
+      Object.assign(item,{status:'ready',stage:'ready',headline:'示例录音待办确认',summary:options.summary||'',actionItems:options.actionItems});
+      saveMeetingRecord(item);
+      WORK_HUB_MEETINGS.unshift(item);
+      return item;
     },
+    retryMobileMeeting: retryWorkMeetingParsing,
+    openMobileMeeting: (id,onSaved) => openMobileMeetingAssignment(id,onSaved),
     notify: (message, tone = 'warn') => toast(message, tone),
     loginOverlay: () => { $('#login').style.display='none'; document.body.classList.remove('login-active'); },
   });

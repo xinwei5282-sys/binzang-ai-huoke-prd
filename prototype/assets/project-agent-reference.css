@@ -365,3 +365,18 @@ body.pa-mobile-open #projectAgentMobile.pa-reference-workbench [data-pa-meeting-
 #projectAgentMobile .pa-new-project-dialog [role="status"] { margin: 0; }
 #projectAgentMobile .pa-new-project-dialog [role="status"]:empty { display: none; }
 #projectAgentMobile .pa-daily-report-page h1:focus { outline: none; }
+
+/* The mobile assignment form stays above the recording detail. */
+body.pa-mobile-open .pa-mobile-assignment .pa-task-dialog-content {
+  padding-bottom: 16px;
+}
+body.pa-mobile-open .pa-mobile-assignment footer {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 18px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.pa-mobile-assignment footer .btn { width: 100%; }
+.pa-mobile-assignment .pa-mobile-meeting-source audio { width: 100%; }
+.pa-mobile-assignment .meeting-action-fields > label { min-width: 0; }
