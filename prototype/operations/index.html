@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>云家族 · 平台运营后台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:oklch(0.984 0.004 200);--surface:oklch(1 0 0);--surface-2:oklch(0.975 0.006 200);
+  --rail:oklch(0.255 0.022 215);--rail-tx:oklch(0.82 0.015 210);--rail-tx-2:oklch(0.62 0.02 210);
+  --line:oklch(0.915 0.008 210);--line-2:oklch(0.86 0.01 210);
+  --ink:oklch(0.27 0.022 225);--ink-2:oklch(0.46 0.018 220);--ink-3:oklch(0.62 0.014 215);
+  --brand:oklch(0.52 0.072 200);--brand-d:oklch(0.44 0.075 202);--brand-sft:oklch(0.95 0.022 200);
+  --accent:oklch(0.66 0.11 62);--accent-sft:oklch(0.95 0.04 70);
+  --ok:oklch(0.6 0.09 155);--ok-sft:oklch(0.95 0.03 155);
+  --warn:oklch(0.7 0.13 65);--warn-sft:oklch(0.955 0.045 72);
+  --danger:oklch(0.58 0.15 25);--danger-sft:oklch(0.955 0.035 28);
+  --r:6px;
+  --control-font:14px;--label-font:12px;--control-height:36px;--control-radius:4px;--page-font:24px;--section-font:18px;--body-leading:1.55;
+  --sh-1:0 1px 2px oklch(0.4 0.03 220 /.06),0 1px 3px oklch(0.4 0.03 220 /.05);
+  --sh-2:0 4px 14px oklch(0.4 0.03 220 /.08),0 1px 3px oklch(0.4 0.03 220 /.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased}
+body{font-family:var(--ui-font);background:var(--bg);color:var(--ink);font-size:var(--control-font);line-height:var(--body-leading)}
+.num,.num-c{font-family:var(--ui-numeric-font);font-variant-numeric:tabular-nums}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px}
+.app{display:grid;grid-template-columns:228px 1fr;min-height:100vh}
+.rail{background:var(--rail);color:var(--rail-tx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 18px 18px;border-bottom:1px solid oklch(1 0 0 /.07)}
+.brand .mk{width:30px;height:30px;border-radius:9px;background:linear-gradient(150deg,var(--brand),var(--brand-d));display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;box-shadow:0 2px 8px oklch(0.4 0.07 200 /.4)}
+.brand b{color:#fff;font-size:15px;font-weight:600;letter-spacing:.2px}
+.brand small{display:block;color:var(--rail-tx-2);font-size:11px;font-weight:400;letter-spacing:.4px}
+.nav{flex:1;overflow-y:auto;padding:14px 12px}
+.nav .grp{color:var(--rail-tx-2);font-size:11px;letter-spacing:1.2px;padding:14px 10px 7px;text-transform:uppercase}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;color:var(--rail-tx);text-decoration:none;font-size:13.5px;cursor:pointer;transition:background .15s,color .15s}
+.nav a svg{width:17px;height:17px;stroke-width:1.7;opacity:.85;flex:none}
+.nav a:hover{background:oklch(1 0 0 /.06);color:#fff}
+.nav a.on{background:linear-gradient(100deg,var(--brand-d),oklch(0.4 0.06 205));color:#fff}
+.nav a.on svg{opacity:1}
+.rail .foot{padding:13px 16px;border-top:1px solid oklch(1 0 0 /.07);display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--rail-tx-2)}
+.rail .foot .av{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{position:sticky;top:0;z-index:5;background:oklch(1 0 0 /.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 26px;height:58px}
+.top h1{font-size:16px;font-weight:600;letter-spacing:.2px}
+.top .crumb{color:var(--ink-3);font-size:12.5px}
+.spacer{flex:1}
+.co{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line-2);border-radius:9px;padding:5px 11px;font-size:13px;font-weight:500;cursor:pointer}
+.page{padding:24px 28px 60px;display:none;animation:in .35s cubic-bezier(.2,.7,.2,1);max-width:1360px;margin:0 auto;width:100%}
+.page.show{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.lead .t{font-size:var(--page-font);font-weight:600;letter-spacing:.2px}.lead .s{color:var(--ink-2);font-size:var(--control-font);margin-top:3px}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:6px 14px;min-height:var(--control-height);border-radius:var(--control-radius);font-size:var(--control-font);font-weight:500;cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{border-color:var(--ink-3);background:var(--surface-2)}
+.btn:active{transform:scale(.97)}
+.btn svg{width:15px;height:15px;stroke-width:1.8}
+.btn.pri{background:linear-gradient(160deg,var(--brand),var(--brand-d));border-color:transparent;color:#fff;box-shadow:0 2px 9px oklch(0.45 0.07 200 /.28)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.gho{background:transparent;border-color:transparent;color:var(--ink-2)}.btn.gho:hover{background:var(--surface-2);color:var(--ink)}
+.btn.dng{color:var(--danger);border-color:var(--danger-sft)}.btn.dng:hover{background:var(--danger-sft);border-color:var(--danger)}
+.btn.sm{padding:5px 10px;font-size:var(--label-font)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1)}
+.card.pad{padding:18px 20px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.head h3{font-size:var(--section-font);font-weight:600}.head .more{margin-left:auto;font-size:12.5px;color:var(--brand-d);cursor:pointer}
+.bdg{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:500;line-height:1.7}
+.bdg::before{content:"";width:6px;height:6px;border-radius:50%}
+.bdg.np::before{display:none}.bdg.np{padding:2px 8px}
+.bdg.ok{background:var(--ok-sft);color:oklch(0.4 0.09 155)}.bdg.ok::before{background:var(--ok)}
+.bdg.warn{background:var(--warn-sft);color:oklch(0.5 0.12 60)}.bdg.warn::before{background:var(--warn)}
+.bdg.dng{background:var(--danger-sft);color:var(--danger)}.bdg.dng::before{background:var(--danger)}
+.bdg.mut{background:var(--surface-2);color:var(--ink-3)}.bdg.mut::before{background:var(--ink-3)}
+.bdg.brd{background:var(--brand-sft);color:var(--brand-d)}.bdg.brd::before{background:var(--brand)}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font-size:var(--label-font);letter-spacing:.5px;color:var(--ink-3);font-weight:500;padding:11px 14px;border-bottom:1px solid var(--line);text-transform:uppercase}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line);font-size:var(--control-font);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}tbody tr:hover{background:var(--surface-2)}
+.tt{font-weight:500;color:var(--ink)}.tm{color:var(--ink-2);font-size:var(--label-font)}
+.rowact{text-align:right;white-space:nowrap}
+.rowact .btn{display:inline-flex;vertical-align:middle}.rowact .btn+.btn{margin-left:5px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar select,.toolbar input{width:auto}
+.field{margin-bottom:16px}.field label{display:block;font-size:var(--label-font);font-weight:400;color:var(--ink-2);margin-bottom:7px}.field label .req{color:var(--danger)}
+.inp,textarea,select{width:100%;border:1px solid var(--line-2);border-radius:var(--control-radius);padding:0 12px;min-height:var(--control-height);font-size:var(--control-font);font-family:inherit;color:var(--ink);background:var(--surface)}
+textarea{resize:vertical;line-height:1.6}
+textarea{padding-block:8px}
+select option{font-size:inherit}
+.inp:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-sft)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.note{font-size:12px;color:var(--ink-3);margin-top:10px;display:flex;gap:6px;align-items:flex-start}.note svg{width:14px;height:14px;flex:none;margin-top:1px}
+.alert{display:flex;gap:10px;align-items:flex-start;background:var(--warn-sft);border:1px solid oklch(0.85 0.06 70);border-radius:10px;padding:11px 13px;font-size:12.5px;color:oklch(0.45 0.1 55);margin-bottom:14px}
+.alert svg{width:17px;height:17px;flex:none;margin-top:1px}
+/* login */
+.login{position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:1.05fr .95fr}
+.login .lpanel{background:linear-gradient(160deg,var(--rail),oklch(0.31 0.045 205));color:#fff;padding:52px 56px;display:flex;flex-direction:column}
+.login .lbrand{display:flex;align-items:center;gap:11px}
+.login .lbrand .mk{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,var(--brand),var(--brand-d));display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
+.login .lbrand b{color:#fff;font-size:16px}.login .lbrand small{display:block;color:var(--rail-tx-2);font-size:11px}
+.login .lhero{margin-top:auto}
+.login .lhero h1{font-size:30px;font-weight:600;line-height:1.4;letter-spacing:.5px}
+.login .lhero p{color:var(--rail-tx);margin-top:16px;font-size:14px;line-height:1.8}
+.login .lfeat{list-style:none;margin:26px 0 0;display:flex;flex-direction:column;gap:10px}
+.login .lfeat li{color:var(--rail-tx);font-size:13px}
+.login .lfoot{margin-top:auto;padding-top:40px;color:var(--rail-tx-2);font-size:12px}
+.login .lform{display:grid;place-items:center;padding:40px;background:var(--surface)}
+.login .lcard{width:340px;max-width:100%}
+.login .lcard h2{font-size:24px;font-weight:600}
+.login .lsub{color:var(--ink-3);font-size:13px;margin:8px 0 26px}
+.login .lrow{display:flex;align-items:center;justify-content:space-between;margin:2px 0 22px;font-size:12.5px}
+.login .lcheck{display:flex;align-items:center;gap:7px;color:var(--ink-2);cursor:pointer}
+.login .lbtn{width:100%;justify-content:center;padding:11px;font-size:var(--control-font)}
+.login .lnote{text-align:center;color:var(--ink-3);font-size:12px;margin-top:18px}
+.mini{color:var(--ink-2);font-size:var(--label-font)}
+
+.toast-wrap{position:fixed;top:18px;right:18px;z-index:120;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--ink);color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;box-shadow:var(--sh-2);display:flex;align-items:center;gap:9px;max-width:340px;animation:tin .3s cubic-bezier(.2,.7,.2,1)}
+.toast svg{width:16px;height:16px;flex:none}
+.toast.ok{background:oklch(0.42 0.09 155)}.toast.warn{background:oklch(0.5 0.12 60)}.toast.dng{background:var(--danger)}
+@keyframes tin{from{opacity:0;transform:translateX(24px)}to{opacity:1}}
+.mask{position:fixed;inset:0;background:oklch(0.2 0.02 220 /.45);z-index:100;display:none;place-items:center;backdrop-filter:blur(2px)}
+.mask.show{display:grid}
+.modal{background:var(--surface);border-radius:8px;width:460px;max-width:92vw;box-shadow:var(--sh-2);overflow:hidden;animation:in .25s}
+.modal.wide{width:600px}
+.modal h4{padding:18px 20px;font-size:var(--section-font);border-bottom:1px solid var(--line)}
+.modal .mb{padding:18px 20px;max-height:70vh;overflow:auto}.modal .mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;background:var(--surface-2)}
+.ovl{position:fixed;inset:0;z-index:110;background:oklch(1 0 0 /.62);backdrop-filter:blur(3px);display:none;flex-direction:column;align-items:center;justify-content:center}
+.ovl.show{display:flex}
+.spin{width:40px;height:40px;border:3px solid var(--brand-sft);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ovl .ot{margin-top:15px;font-size:13.5px;color:var(--ink-2)}
+
+
+</style>
+<style>.pg-option{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer}.pg-option input{accent-color:var(--brand);margin-top:4px}.pg-option small{display:block;color:var(--ink-3);margin-top:3px}.pg-links{display:flex;gap:18px;margin:12px 0}.pg-links a{color:var(--brand)}#pgState{margin:10px 0}</style><link rel="stylesheet" href="platform.css"><link rel="stylesheet" href="shared-select.css"><link rel="stylesheet" href="shared-typography.css"></head>
+<body class="ops-console">
+<main class="desktop-notice"><h1>请在电脑上打开运营后台</h1><p>使用桌面浏览器访问当前地址。</p></main>
+<!-- LOGIN -->
+<div class="login" id="login">
+  <div class="lpanel">
+    <div class="lbrand"><div class="mk">运</div><div><b>云家族 · 平台运营</b><small>OPERATOR · 内部</small></div></div>
+    <div class="lhero"><h1>企业 AI 平台<br>运营工作台</h1>
+      <p>按行业配置服务，管理商家订阅与智能体调用。</p></div>
+    <ul class="lfeat">
+      <li>✓ 商家无注册，账号由此开通</li>
+      <li>✓ 套餐与配额统一配置</li>
+      <li>✓ 按调用编号追踪异常</li>
+    </ul>
+    <div class="lfoot">© 2026 云家族 · 仅限内部团队 · 演示原型</div>
+  </div>
+  <div class="lform"><div class="lcard">
+    <h2>运营登录</h2><div class="lsub">本地演示账号已填好</div>
+    <div class="field"><label>账号</label><input class="inp" value="ranwei@licheng.ai"></div>
+    <div class="field"><label>密码</label><input class="inp" type="password" value="demo1234"></div>
+    <div class="lrow"><label class="lcheck"><input type="checkbox" checked> 记住登录</label></div>
+    <button class="btn pri lbtn" data-act="do-login">登录</button>
+    <div class="lnote">超级管理员 · 蔚然</div>
+  </div></div>
+</div>
+
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><div class="mk">运</div><div><b>云家族 · 平台运营</b><small>企业 AI 开放平台</small></div></div>
+    <nav class="nav" id="nav">
+      <div class="grp">工作台</div><a href="#overview" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>运营总览</a><div class="grp">商家与订阅</div>
+      <a data-v="tenants" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21V8l9-5 9 5v13M9 21v-6h6v6"/></svg>账号开通</a>
+      <a href="#channels" data-v="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4H6v4m6-4h6v4"/></svg>渠道代开</a><a data-v="packages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M3 16l9 5 9-5"/></svg>套餐配置</a>
+<div class="grp">能力与交付</div><a href="#industries" data-v="industries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h8l2 2h8v12H3z M7 13h10"/></svg>行业包与 SOP</a><a href="#catalog" data-v="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 5l9-3 9 3-9 4z M3 11l9 4 9-4 M3 17l9 4 9-4"/></svg>功能目录</a><a href="#agents" data-v="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16v13H4z M12 7V3 M8 12h2 M14 12h2 M9 16h6"/></svg>Agent 运营</a><div class="grp">接入与监控</div><a href="#connections" data-v="connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 8h6v8H3z M15 8h6v8h-6z M9 12h6"/></svg>数据与开放接口</a><a href="#audit" data-v="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5"/></svg>调用与审计</a><details class="oldnav"><summary>既有行业配置</summary>
+      <a data-v="videocfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="14" height="16" rx="2"/><path d="M16 9l6-3v12l-6-3z"/></svg>视频生成配置</a>
+      <a data-v="prompts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 8h10M7 12h6M5 3h14a2 2 0 012 2v10a2 2 0 01-2 2H9l-4 4z"/></svg>提示词管理</a>
+      <a data-v="modelcfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 00-1.7-1l-.3-2.5h-4l-.3 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.5 2 1.5a7 7 0 000 2l-2 1.5 2 3.5 2.4-1a7 7 0 001.7 1l.3 2.5h4l.3-2.5a7 7 0 001.7-1l2.4 1 2-3.5-2-1.5a7 7 0 00.1-1z"/></svg>模型参数</a>
+      <a data-v="lexicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h7M8 11h5"/></svg>合规词库</a>
+    </details></nav>
+    <div class="foot" data-act="logout" style="cursor:pointer"><div class="av">蔚</div><div>蔚然 · 超级管理员</div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:15px;height:15px;margin-left:auto;stroke-width:1.7"><path d="M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/></svg></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1 id="ptitle">账号开通</h1><span class="crumb" id="pcrumb">客户租户</span><span class="spacer"></span>
+      <span class="env-label"><i></i>本地演示环境</span>
+    </header>
+
+<section class="page ops-page" data-p="overview"></section>
+<section class="page ops-page" data-p="industries"></section>
+<section class="page ops-page" data-p="channels"></section><section class="page ops-page" data-p="catalog"></section>
+<section class="page ops-page" data-p="agents"></section>
+<section class="page ops-page" data-p="connections"></section>
+<section class="page ops-page" data-p="audit"></section>
+    <!-- ===================== 账号开通 ===================== -->
+    <section class="page show" data-p="tenants">
+      <div class="lead"><div><div class="t">账号开通</div><div class="s">选择商家所属行业，按客户需要配置开通功能。</div></div>
+        <button class="btn pri" data-act="new-tenant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>开通新公司</button></div>
+      <div class="card pad">
+        <div class="toolbar">
+          <select class="inp"><option>全部状态</option><option>已开通</option><option>待开通</option><option>已停用</option><option>已到期</option></select>
+          <select class="inp"><option>全部套餐</option><option>标准版</option><option>旗舰版</option></select>
+          <input class="inp" placeholder="搜索公司名 / 账号" style="flex:1;min-width:160px">
+          <span class="spacer"></span><span class="mini">共 6 家 · 已开通 4 · 待开通 1</span>
+        </div>
+        <table id="tenantTbl"><thead><tr><th>公司</th><th>套餐</th><th>状态</th><th>成员</th><th>管理员账号</th><th>到期</th><th></th></tr></thead><tbody>
+          <tr><td><b class="tt">福寿堂礼仪</b><div class="tm">福州</div></td><td><span class="bdg brd np">旗舰版</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">3</td><td class="tm num-c">138****6021</td><td class="tm num-c">2026-09-22</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td></tr>
+          <tr><td><b class="tt">安然殡葬服务</b><div class="tm">厦门</div></td><td><span class="bdg mut np">标准版</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">2</td><td class="tm num-c">137****0098</td><td class="tm num-c">2026-08-10</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td></tr>
+          <tr><td><b class="tt">永怀纪念</b><div class="tm">泉州</div></td><td><span class="bdg brd np">旗舰版</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">4</td><td class="tm num-c">135****3380</td><td class="tm num-c">2026-11-03</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td></tr>
+          <tr><td><b class="tt">西园寿衣</b><div class="tm">漳州</div></td><td><span class="bdg mut np">标准版</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">1</td><td class="tm num-c">139****5512</td><td class="tm num-c">2026-07-28</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td></tr>
+          <tr><td><b class="tt">松鹤堂</b><div class="tm">莆田 · 待客户确认资料</div></td><td><span class="bdg mut np">标准版</span></td><td><span class="bdg warn np">待开通</span></td><td class="num-c tm">—</td><td class="tm">—</td><td class="tm">—</td><td class="rowact"><button class="btn sm pri" data-act="new-tenant">继续开通</button></td></tr>
+          <tr><td><b class="tt">归园殡仪</b><div class="tm">宁德 · 已到期未续</div></td><td><span class="bdg mut np">标准版</span></td><td><span class="bdg dng np">已到期</span></td><td class="num-c">2</td><td class="tm num-c">130****7765</td><td class="tm num-c">2026-06-01</td><td class="rowact"><button class="btn sm" data-act="toast" data-msg="已发起续期，套餐已重新激活" data-type="ok">续期</button></td></tr>
+        </tbody></table>
+      </div>
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>开户时载入所选行业的推荐功能。确认后，可在商家档案核对已开通的功能和行业包版本。</span></div>
+    </section>
+
+    <!-- ===================== 套餐配置 ===================== -->
+    <section class="page" data-p="packages">
+      <div class="lead"><div><div class="t">套餐配置</div><div class="s">定义套餐与各配额项 · 保存时校验「套餐价 ≥ 满额成本」防越用越亏</div></div>
+        <button class="btn pri" data-act="new-package"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>新建套餐</button></div>
+      <div class="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/></svg><div><b>套餐月费待定</b>：需等供应商最终报价反推单价后填实数。当前为结构占位。</div></div>
+      <div class="card pad" style="margin-bottom:16px"><div class="head"><h3>套餐</h3></div>
+        <table id="pkgTbl"><thead><tr><th>套餐</th><th>月费</th><th>爆款</th><th>转写</th><th>生成</th><th>成片(分)</th><th>形象</th><th>满额成本</th><th>状态</th><th></th></tr></thead><tbody>
+          <tr><td><b class="tt">标准版</b></td><td class="num-c">¥—</td><td class="num-c">2000</td><td class="num-c">100</td><td class="num-c">300</td><td class="num-c">60</td><td class="num-c">1</td><td class="num-c"><span class="bdg warn np">≈¥420</span></td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑套餐（演示）">编辑</button></td></tr>
+          <tr><td><b class="tt">旗舰版</b></td><td class="num-c">¥—</td><td class="num-c">不限</td><td class="num-c">1000</td><td class="num-c">1000</td><td class="num-c">200</td><td class="num-c">2</td><td class="num-c"><span class="bdg warn np">≈¥1,180</span></td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑套餐（演示）">编辑</button></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card pad"><div class="head"><h3>增购项</h3><span class="more" data-act="toast" data-msg="配置增购项（演示）">配置</span></div>
+        <table><thead><tr><th>项目</th><th>计量</th><th>单价</th><th>适用套餐</th></tr></thead><tbody>
+          <tr><td>生成形象</td><td class="tm">个</td><td class="num-c">¥199</td><td class="tm">全部</td></tr>
+          <tr><td>成片分钟包</td><td class="tm">分钟</td><td class="num-c">¥—</td><td class="tm">全部</td></tr>
+          <tr><td>视频生成·i2v 段</td><td class="tm">秒</td><td class="num-c">≈¥0.6</td><td class="tm">按量计入成本</td></tr>
+          <tr><td>视频生成·数字人段</td><td class="tm">秒</td><td class="num-c">≈¥0.5</td><td class="tm">按量计入成本</td></tr>
+          <tr><td>视频生成·文生视频段</td><td class="tm">秒</td><td class="num-c">≈¥1</td><td class="tm">最贵·模板限用</td></tr>
+          <tr><td>爆款调用包</td><td class="tm">次</td><td class="num-c">¥—</td><td class="tm">标准版</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+
+    <!-- ===================== 视频生成配置 ===================== -->
+    <section class="page" data-p="videocfg">
+      <div class="lead"><div><div class="t">视频生成配置</div><div class="s">模板平台内置由我方维护，商家端只选用；供应商走 Provider 隔离可切换比价 · 各段单价计入套餐成本</div></div>
+        <button class="btn pri" data-act="new-tpl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>新增内置模板</button></div>
+
+      <!-- 内置模板库 -->
+      <div class="card pad" style="margin-bottom:16px"><div class="head"><h3>内置视频模板</h3><span class="mini" style="margin-left:auto">商家端 内容创作/批量再生产 选用；效果好的可置顶</span></div>
+        <table id="tplTbl"><thead><tr><th>模板</th><th>类型</th><th>分段构成（每段用哪种 AI）</th><th>预估成本/条</th><th>状态</th><th></th></tr></thead><tbody>
+          <tr><td><b class="tt">产品讲解</b><div class="tm">换数字人+产品</div></td><td><span class="bdg brd np">挂素材</span></td><td class="tm">数字人讲解 · 产品图 i2v · 字幕套壳</td><td class="num-c">≈¥6</td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="play-demo">▶ 案例</button><button class="btn sm gho" data-act="tpl-prompt" data-tpl="产品讲解">约束提示词</button><button class="btn sm gho" data-act="toast" data-msg="上传/替换案例视频（演示）">案例上传</button></td></tr>
+          <tr><td><b class="tt">数字人+混剪</b><div class="tm">参考硅基结构</div></td><td><span class="bdg brd np">挂素材</span></td><td class="tm">数字人口播 · 素材切片混剪 · 字幕</td><td class="num-c">≈¥7</td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="play-demo">▶ 案例</button><button class="btn sm gho" data-act="tpl-prompt" data-tpl="数字人混剪">约束提示词</button><button class="btn sm gho" data-act="toast" data-msg="上传/替换案例视频（演示）">案例上传</button></td></tr>
+          <tr><td><b class="tt">AI 生成视频</b><div class="tm">纯 AI 文生视频</div></td><td><span class="bdg mut np">纯 AI</span></td><td class="tm">数字人开场（可选）· AI 文生视频 · 字幕</td><td class="num-c">≈¥12</td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="play-demo">▶ 案例</button><button class="btn sm gho" data-act="tpl-prompt" data-tpl="Seedance">约束提示词</button><button class="btn sm gho" data-act="toast" data-msg="上传/替换案例视频（演示）">案例上传</button></td></tr>
+        </tbody></table>
+      </div>
+
+      <!-- 视频供应商 -->
+      <div class="card pad" style="margin-bottom:16px"><div class="head"><h3>生成供应商（Provider 隔离 · 可切换比价）</h3><span class="mini" style="margin-left:auto">候选据调研，单价签约前控制台核实</span></div>
+        <table id="provTbl"><thead><tr><th>能力</th><th>当前供应商</th><th>接入</th><th>参考单价</th><th>1.0 自部署降本</th><th>状态</th></tr></thead><tbody>
+          <tr><td>数字人口播（换人）</td><td class="tm">数字人服务（商业API）</td><td><span class="bdg ok np">注册即用</span></td><td class="num-c tm">≈¥0.5/秒</td><td class="tm">自部署开源</td><td><span class="bdg ok np">启用</span></td></tr>
+          <tr><td>换主角（保场景）</td><td class="tm">换主角服务</td><td><span class="bdg ok np">注册即用</span></td><td class="num-c tm">需核实</td><td class="tm">—</td><td><span class="bdg mut np">备用</span></td></tr>
+          <tr><td>产品 i2v（换产品主线）</td><td class="tm">i2v 服务（商业API）</td><td><span class="bdg ok np">注册即用</span></td><td class="num-c tm">≈¥0.6/秒</td><td class="tm">自部署开源</td><td><span class="bdg ok np">启用</span></td></tr>
+          <tr><td>文生视频（场景段）</td><td class="tm">文生视频服务</td><td><span class="bdg warn np">实名</span></td><td class="num-c tm">≈¥1/秒</td><td class="tm">自部署开源</td><td><span class="bdg ok np">启用·限用</span></td></tr>
+          <tr><td>保场景真换物（前沿）</td><td class="tm">前沿换物服务</td><td><span class="bdg warn np">需打样</span></td><td class="num-c tm">需核实</td><td class="tm">—</td><td><span class="bdg mut np">未开放</span></td></tr>
+          <tr><td>拼装 / 字幕套壳</td><td class="tm">Revideo(MIT) / FFmpeg</td><td><span class="bdg ok np">自部署</span></td><td class="num-c tm">≈¥0</td><td class="tm">同左</td><td><span class="bdg ok np">启用</span></td></tr>
+        </tbody></table>
+      </div>
+
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>演示版用商业 API 求稳（一套 Key 打通）；1.0 高频量产切自部署开源降本。🔴 供应商须确认算法备案、成片加 AI 生成标识、仅授权形象换人。各段单价计入套餐「满额成本」校验，防越用越亏。</span></div>
+    </section>
+
+    <!-- ===================== 提示词管理（生成类，运营维护，客户端不可改）===================== -->
+    <section class="page" data-p="prompts">
+      <div class="lead"><div><div class="t">提示词管理</div><div class="s">全链路生成类提示词由运营统一维护、下发全租户；客户端只选「风格」、不开放编辑（技术 know-how 不外露）</div></div>
+        <button class="btn pri" data-act="toast" data-msg="新建提示词（演示）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>新建</button></div>
+      <div class="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/></svg><div>这些提示词决定生成质量与合规，<b>客户端不可见/不可改</b>；客户端仅暴露「风格」供其选用。</div></div>
+      <div class="card pad"><table><thead><tr><th>提示词</th><th>环节</th><th>客户端</th><th>状态</th><th></th></tr></thead><tbody>
+        <tr><td><b class="tt">爆款拆解规则</b></td><td class="tm">拆解（八维度+公式）</td><td><span class="bdg mut np">不可见</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+        <tr><td><b class="tt">口播脚本提示词</b></td><td class="tm">仿写</td><td><span class="bdg mut np">不可见</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+        <tr><td><b class="tt">标题 / 字幕 / CTA 提示词</b></td><td class="tm">仿写</td><td><span class="bdg mut np">不可见</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+        <tr><td><b class="tt">数字人口播提示词</b></td><td class="tm">视频·口播段</td><td><span class="bdg mut np">不可见</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+        <tr><td><b class="tt">产品 i2v 提示词</b></td><td class="tm">视频·产品段</td><td><span class="bdg mut np">不可见</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+        <tr><td><b class="tt">文生视频画面提示词</b></td><td class="tm">视频·文生段</td><td><span class="bdg mut np">不可见</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+        <tr><td><b class="tt">风格 · 温情风 / 专业风</b></td><td class="tm">口吻</td><td><span class="bdg brd np">客户可选/微调</span></td><td><span class="bdg ok np">已下发</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑（演示）">编辑</button></td></tr>
+      </tbody></table></div>
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>模板的「约束提示词」（镜头/人物/动作/台词/语气）在「视频生成配置」里按模板维护；本页是通用生成提示词。两者都不向客户端开放编辑。</span></div>
+    </section>
+
+    <!-- ===================== 模型参数 ===================== -->
+    <section class="page" data-p="modelcfg">
+      <div class="lead"><div><div class="t">模型参数</div><div class="s">各场景调用的模型与 API 参数（温度 / top_p / 最大 tokens）由运营维护、客户端不可见；支持<b>平台默认 + 按商户覆盖</b></div></div></div>
+      <div class="card pad" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="mini">配置对象</span>
+        <select class="inp" id="mcTenant" style="width:auto"><option value="">平台默认（全租户基线）</option><option>福寿堂礼仪</option><option>安然殡葬服务</option><option>永怀纪念</option></select>
+        <span class="spacer"></span>
+        <span class="mini" id="mcHint">当前编辑：平台默认基线，适用于所有未单独覆盖的租户</span>
+      </div>
+      <div class="card pad"><table id="mcTbl"><thead><tr><th>场景</th><th>模型</th><th>温度</th><th>top_p</th><th>最大tokens</th><th>来源</th><th></th></tr></thead><tbody>
+        <tr data-scn="爆款拆解"><td><b class="tt">爆款拆解</b><div class="tm">八维度 → 公式</div></td><td class="tm mc-model">文本模型 · 标准</td><td class="num-c mc-temp">0.3</td><td class="num-c mc-top">0.9</td><td class="num-c mc-tok">2048</td><td class="mc-src"><span class="bdg mut np">默认</span></td><td class="rowact"><button class="btn sm gho" data-act="edit-model">编辑</button></td></tr>
+        <tr data-scn="仿写脚本"><td><b class="tt">仿写脚本 / 口播</b><div class="tm">填知识库事实</div></td><td class="tm mc-model">文本模型 · 标准</td><td class="num-c mc-temp">0.8</td><td class="num-c mc-top">0.95</td><td class="num-c mc-tok">1024</td><td class="mc-src"><span class="bdg mut np">默认</span></td><td class="rowact"><button class="btn sm gho" data-act="edit-model">编辑</button></td></tr>
+        <tr data-scn="标题字幕CTA"><td><b class="tt">标题 / 字幕 / CTA</b><div class="tm">多平台分版</div></td><td class="tm mc-model">文本模型 · 标准</td><td class="num-c mc-temp">0.9</td><td class="num-c mc-top">0.95</td><td class="num-c mc-tok">512</td><td class="mc-src"><span class="bdg mut np">默认</span></td><td class="rowact"><button class="btn sm gho" data-act="edit-model">编辑</button></td></tr>
+        <tr data-scn="合规预审"><td><b class="tt">合规预审</b><div class="tm">违禁词检测 + 改写</div></td><td class="tm mc-model">文本模型 · 标准</td><td class="num-c mc-temp">0.0</td><td class="num-c mc-top">1.0</td><td class="num-c mc-tok">512</td><td class="mc-src"><span class="bdg mut np">默认</span></td><td class="rowact"><button class="btn sm gho" data-act="edit-model">编辑</button></td></tr>
+        <tr data-scn="图片视频打标"><td><b class="tt">图片 / 视频打标</b><div class="tm">素材库召回</div></td><td class="tm mc-model">多模态模型</td><td class="num-c mc-temp">0.2</td><td class="num-c mc-top">0.9</td><td class="num-c mc-tok">512</td><td class="mc-src"><span class="bdg mut np">默认</span></td><td class="rowact"><button class="btn sm gho" data-act="edit-model">编辑</button></td></tr>
+      </tbody></table></div>
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>温度越低越稳定（<b>合规预审 0.0、爆款拆解低温</b>＝确定性优先），越高越有创意（<b>仿写/标题高温</b>）。选某商户即可为其单独覆盖参数，未覆盖的场景继承平台默认；视频段（i2v/文生）画面参数在「视频生成配置」维护。</span></div>
+    </section>
+
+    <!-- ===================== 合规词库 ===================== -->
+    <section class="page" data-p="lexicon">
+      <div class="lead"><div><div class="t">合规词库 / 规则集</div><div class="s">殡葬命门 · 违禁词 + 改写建议人工持续维护 · 版本化发布，下发全租户</div></div>
+        <button class="btn pri" data-act="add-word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>新增词条</button></div>
+      <div class="card pad" style="margin-bottom:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div><span class="mini">当前生效版本</span><div style="font-weight:600;margin-top:2px">v12 <span class="bdg ok np">已发布</span> <span class="mini">· 2026-06-20 · 142 词条 · 生效 6 租户</span></div></div>
+        <span class="spacer"></span>
+        <div><span class="mini">编辑中草稿</span><div style="font-weight:600;margin-top:2px">v13 <span class="bdg warn np">草稿</span> <span class="mini">· +3 / 改2</span></div></div>
+        <button class="btn" data-act="toast" data-msg="对比 v12 → v13：新增 3 词、修改 2 词">对比 v12</button>
+        <button class="btn pri" data-act="pub-lexicon">发布 v13 → 下发全租户</button>
+      </div>
+      <div class="card pad"><table id="lexTbl"><thead><tr><th>违禁词 / 正则</th><th>类别</th><th>命中范围</th><th>改写建议</th><th>风险</th><th></th></tr></thead><tbody>
+        <tr><td><b class="tt">最便宜 / 全网最低</b></td><td><span class="bdg dng np">绝对化</span></td><td class="tm">全文</td><td class="tm">"高性价比"</td><td><span class="bdg dng np">高</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑词条（演示）">编辑</button><button class="btn sm gho dng" data-act="del-word">删除</button></td></tr>
+        <tr><td><b class="tt">包治 / 一定有效</b></td><td><span class="bdg dng np">虚假承诺</span></td><td class="tm">全文</td><td class="tm">删除 / 弱化</td><td><span class="bdg dng np">高</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑词条（演示）">编辑</button><button class="btn sm gho dng" data-act="del-word">删除</button></td></tr>
+        <tr><td><b class="tt">灵堂</b></td><td><span class="bdg warn np">敏感用词</span></td><td class="tm">标题 / 口播</td><td class="tm">"告别厅"</td><td><span class="bdg warn np">中</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑词条（演示）">编辑</button><button class="btn sm gho dng" data-act="del-word">删除</button></td></tr>
+        <tr><td><b class="tt">死 / 死人 <span class="bdg brd np">v13 新增</span></b></td><td><span class="bdg warn np">敏感用词</span></td><td class="tm">全文</td><td class="tm">"逝者 / 过世"</td><td><span class="bdg warn np">中</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑词条（演示）">编辑</button><button class="btn sm gho dng" data-act="del-word">删除</button></td></tr>
+      </tbody></table></div>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="ovl" id="ovl"><div class="spin"></div><div class="ot" id="ovlTxt">处理中…</div></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const titles={tenants:['账号开通','客户租户'],packages:['套餐配置','计费'],videocfg:['视频生成配置','模板 + 供应商 + 计费'],prompts:['提示词管理','生成类提示词 · 运营维护下发'],modelcfg:['模型参数','按场景 × 按商户配置'],lexicon:['合规词库 / 规则集','合规']};
+
+function go(v){
+  if (!titles[v]) v='overview';
+  if (location.hash !== '#'+v) history.replaceState(null,'','#'+v);
+  window.platformOps?.render(v);
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  $$('.page').forEach(p=>p.classList.toggle('show',p.dataset.p===v));
+  if(titles[v]){$('#ptitle').textContent=titles[v][0];$('#pcrumb').textContent=titles[v][1];}
+  window.scrollTo(0,0);
+}
+$$('#nav a').forEach(a=>a.addEventListener('click',()=>go(a.dataset.v)));
+
+function toast(msg,type){
+  const ic={ok:'M20 6L9 17l-5-5',warn:'M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z',dng:'M18 6L6 18M6 6l12 12'}[type]||'M12 8v.01M11 12h1v4h1';
+  const t=document.createElement('div');t.className='toast '+(type||'');
+  t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+ic+'"/></svg>';t.append(document.createTextNode(msg));
+  $('#toasts').appendChild(t);setTimeout(()=>{t.style.opacity=0;t.style.transform='translateX(24px)';t.style.transition='.3s';setTimeout(()=>t.remove(),300);},2600);
+}
+function overlay(msg,ms,cb){$('#ovlTxt').textContent=msg;$('#ovl').classList.add('show');setTimeout(()=>{$('#ovl').classList.remove('show');cb&&cb();},ms||1300);}
+function modal(title,body,okText,onOk,wide){
+  $('#modal').className='modal'+(wide?' wide':'');
+  $('#modal').innerHTML='<h4>'+title+'</h4><div class="mb">'+body+'</div><div class="mf"><button class="btn" data-mc>取消</button><button class="btn pri" data-mo>'+(okText||'确定')+'</button></div>';
+  $('#mask').classList.add('show');
+  $('#modal [data-mc]').onclick=closeModal;
+  $('#modal [data-mo]').onclick=()=>{onOk&&onOk();};
+}
+function closeModal(){$('#mask').classList.remove('show');}
+$('#mask').addEventListener('click',e=>{if(e.target.id==='mask')closeModal();});
+$('#mcTenant')&&$('#mcTenant').addEventListener('change',function(){
+  const tn=this.value,hint=$('#mcHint');
+  $$('#mcTbl tbody tr').forEach(tr=>{
+    if(!tn){tr.querySelector('.mc-src').innerHTML='<span class="bdg mut np">默认</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">编辑</button>';}
+    else if(tr.dataset.scn==='仿写脚本'){tr.querySelector('.mc-src').innerHTML='<span class="bdg brd np">自定义</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">编辑</button><button class="btn sm gho dng" data-act="reset-model">重置</button>';}
+    else{tr.querySelector('.mc-src').innerHTML='<span class="bdg mut np">继承默认</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">覆盖</button>';}
+  });
+  hint.innerHTML=tn?'正在为「<b>'+tn+'</b>」覆盖；未覆盖场景继承平台默认':'当前编辑：平台默认基线，适用于所有未单独覆盖的租户';
+});
+// 模板「约束提示词」：模板内置的锁定约束，换数字人/换产品时这套不变，只替换形象与产品
+function blk(t,c,tag){return '<div style="margin-bottom:12px"><div style="font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:5px">'+t+' '+(tag||'')+'</div><div class="mini" style="line-height:1.7">'+c+'</div></div>';}
+const _lk='<span class="bdg dng np" style="font-size:10px">锁定·不可改</span>',_vr='<span class="bdg warn np" style="font-size:10px">换人/换产品时替换</span>';
+const TPL_PROMPT={
+  '产品讲解':{title:'产品讲解 · 换数字人+产品',tip:'换数字人/换产品时，「锁定」项不变，只替换「人物形象」与「产品+台词」。',blocks:[
+    ['① 镜头 / 质感 / 口型','全程口型与台词100%对上。禁止多余的手、动作不自然、任何多余字幕/特效。手机居家自拍质感，暖色调，画质细腻高清。开篇轻柔推镜，推镜后固定镜头，画面稳定干净，人物居中。肢体语言克制，无刻意摆拍、无急促推销感。',_lk],
+    ['② 人物形象','长发偏分柔顺精致；轻淡贵气妆水光肌、棕色美瞳、全包眼线、睫毛纤长、豆沙色口红、细闪高光；极小珍珠耳钉+细金锁骨链。',_vr],
+    ['③ 场景 / 服装','浅米色布艺单人沙发椅，姿态慵懒优雅松弛；香槟金真丝缎面吊带裙；日式奶油风居家客厅，窗边白纱柔光，暖调家具。',_lk],
+    ['④ 动作编排','开篇双手托产品于胸前浅笑直视；随后单手持品、另手食指轻点标签、眼神在镜头与产品间流转、轻点头；末尾双手握品颔首致意。',_lk],
+    ['⑤ 产品 + 台词','产品 + 卖点 + 口播台词（换产品时整体替换此项）。硬事实（价格/规格）只取知识库，未命中留空不编造。',_vr],
+    ['⑥ 语气 / 语速','温柔笃定专业种草→真诚共情→温暖安利→克制走心；语速舒缓，开篇轻快、中段放缓、尾音上扬带邀请、收尾利落。',_lk]]},
+  '数字人混剪':{title:'数字人+混剪 · 硅基同款结构',tip:'参考硅基大司马「数字人口播 + 素材混剪」结构。换选题/换产品时只替换「口播脚本」与「混剪素材」，结构/节奏/质量红线锁定。',blocks:[
+    ['① 整体结构（爆款公式）','震撼数字钩子（前3秒抛反差数据/反常识）→ 痛点铺垫 → 黑科技/卖点揭秘 → 价值升华（行业/家国/趋势）→ 自报家门转化（品牌+引导）。按此五段骨架展开。',_lk],
+    ['② 画面构成','数字人口播开场1-2s后转主体；主体由素材切片混剪卡点拼接（实拍/新闻/产品素材，从素材库或免费源匹配）；数字人以小窗/画中画穿插，非全程占屏。',_lk],
+    ['③ 节奏 / 字幕 / BGM','快节奏高信息密度，画面随口播卡点切换；全程字幕同步口播；BGM 情绪烘托，由弱渐强配合升华段。',_lk],
+    ['④ 口播脚本','按五段结构写口播（换选题/产品时替换）。硬事实只取知识库、未命中留空。',_vr],
+    ['⑤ 混剪素材','按脚本节奏从素材库/免费源匹配切片（换产品/选题时替换）。',_vr],
+    ['⑥ 🔴 质量红线','禁止文案整段重复（硅基原片有此 bug，必须去重）；画面与口播语义对齐；混剪片段来源合规（不自爬他人受版权素材）；成片加 AI 生成标识。',_lk]]},
+  'Seedance':{title:'AI 生成视频 · 纯 AI',tip:'完全 AI 生成（文生视频），无需客户素材。换选题时替换「画面提示词」与「口播」。',blocks:[
+    ['① 整体','数字人开场口播（可选）→ AI 文生视频生成主体画面 → 字幕。最贵段，模板约束 文生视频段用量。',_lk],
+    ['② 文生视频画面提示词','镜头/光线/色调/主体/运镜的文生视频提示词（换选题时替换）。暖色调、自然光、东方素雅意境；避免人脸违禁元素。',_vr],
+    ['③ 口播 / 字幕','开场口播脚本 + 全程字幕（换选题时替换口播）。',_vr],
+    ['④ 🔴 质量红线','文生视频成本最高，按模板约束用量；成片加 AI 生成标识；避免违禁画面。',_lk]]}
+};
+function tplPrompt(tpl){const d=TPL_PROMPT[tpl]||TPL_PROMPT['产品讲解'];
+  modal('约束提示词 · '+d.title,
+    '<div class="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/></svg><div>模板内置这套约束，保证出片风格统一。<b>'+d.tip+'</b></div></div>'+
+    d.blocks.map(b=>blk(b[0],b[1],b[2])).join(''),
+    '保存约束',()=>{closeModal();toast('约束提示词已保存（演示）','ok');},true);
+}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act;
+  switch(a){
+    case 'go': go(el.dataset.v);break;
+    case 'edit-model':{const tr=el.closest('tr'),scn=tr.dataset.scn,tn=$('#mcTenant').value,gv=s=>tr.querySelector(s).textContent;
+      modal((tn?'['+tn+'] ':'[平台默认] ')+scn+' · 模型参数',
+        '<div class="split"><div class="field"><label>模型</label><select class="inp" id="mmModel"><option>文本模型 · 标准</option><option>文本模型 · 高级</option><option>多模态模型</option></select></div><div class="field"><label>温度 temperature</label><input class="inp" id="mmTemp" value="'+gv('.mc-temp')+'"></div></div>'+
+        '<div class="split"><div class="field"><label>top_p</label><input class="inp" id="mmTop" value="'+gv('.mc-top')+'"></div><div class="field" style="margin:0"><label>最大 tokens</label><input class="inp" id="mmTok" value="'+gv('.mc-tok')+'"></div></div>'+
+        (tn?'<div class="note" style="margin-top:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01"/></svg><span>保存后<b>仅对「'+tn+'」覆盖</b>此场景，其余租户不受影响。</span></div>':'<div class="note" style="margin-top:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01"/></svg><span>修改<b>平台默认基线</b>，影响所有未单独覆盖的租户。</span></div>'),
+        '保存',()=>{tr.querySelector('.mc-model').textContent=$('#mmModel').value;tr.querySelector('.mc-temp').textContent=$('#mmTemp').value;tr.querySelector('.mc-top').textContent=$('#mmTop').value;tr.querySelector('.mc-tok').textContent=$('#mmTok').value;
+          if(tn){tr.querySelector('.mc-src').innerHTML='<span class="bdg brd np">自定义</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">编辑</button><button class="btn sm gho dng" data-act="reset-model">重置</button>';}
+          closeModal();toast(tn?'已为「'+tn+'」覆盖 '+scn:'已更新平台默认 '+scn,'ok');});}break;
+    case 'reset-model':{const tr=el.closest('tr');tr.querySelector('.mc-src').innerHTML='<span class="bdg mut np">继承默认</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">覆盖</button>';toast('已重置为平台默认','warn');}break;
+    case 'toast': toast(el.dataset.msg,el.dataset.type);break;
+    case 'do-login': $('#login').style.display='none';go(location.hash.slice(1)||'overview');toast('登录成功','ok');break;
+    case 'logout': $('#login').style.display='grid';break;
+    case 'new-tenant': window.platformOps.openAccount(el.closest('#tenantTbl tbody tr'));break;
+    case 'gen-pwd': if($('#ntPwd')){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];$('#ntPwd').value='Lc@'+s;toast('已生成新密码');}break;
+    case 'toggle-tenant':{const tr=el.closest('tr'),b=tr.querySelector('.bdg.ok,.bdg.mut,.bdg.dng');
+      if(el.textContent.includes('停用')){if(b){b.className='bdg mut np';b.textContent='已停用';}el.textContent='启用';toast('已停用该租户','warn');}
+      else{if(b){b.className='bdg ok np';b.textContent='已开通';}el.textContent='停用';toast('已启用该租户','ok');}}break;
+    case 'new-package': modal('新建套餐',
+      '<div class="split"><div class="field"><label>套餐名 <span class="req">*</span></label><input class="inp" placeholder="如：尊享版"></div><div class="field"><label>月费</label><input class="inp" placeholder="¥（待报价）"></div></div>'+
+      '<div class="split"><div class="field"><label>爆款配额</label><input class="inp" value="3000"></div><div class="field"><label>转写配额</label><input class="inp" value="500"></div></div>'+
+      '<div class="split"><div class="field"><label>生成配额</label><input class="inp" value="600"></div><div class="field"><label>成片分钟</label><input class="inp" value="120"></div></div>'+
+      '<div class="field" style="margin:0"><label>形象个数</label><input class="inp" value="2"></div>'+
+      '<div class="alert" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01"/></svg><div>保存时校验「月费 ≥ 满额成本」，未达将拦截并提示亏损风险。</div></div>',
+      '保存套餐',()=>{closeModal();toast('套餐已保存（月费待报价后补）','ok');},true);break;
+    case 'add-word': modal('新增合规词条',
+      '<div class="field"><label>违禁词 / 正则 <span class="req">*</span></label><input class="inp" id="awWord" placeholder="如：全网独家"></div>'+
+      '<div class="split"><div class="field"><label>类别</label><select class="inp" id="awCat"><option>绝对化</option><option>虚假承诺</option><option>敏感用词</option><option>其他</option></select></div><div class="field"><label>风险级</label><select class="inp" id="awRisk"><option>高</option><option>中</option><option>低</option></select></div></div>'+
+      '<div class="field" style="margin:0"><label>改写建议</label><input class="inp" id="awFix" placeholder="如：弱化 / 删除 / 替换词"></div>',
+      '加入 v13 草稿',()=>{
+        const w=($('#awWord').value||'').trim()||'新词条',cat=$('#awCat').value,risk=$('#awRisk').value,fix=($('#awFix').value||'').trim()||'—';
+        const rc=risk==='高'?'dng':(risk==='中'?'warn':'mut');
+        if (!$('#ntName').value.trim() || !$('#ntAdmin').value.trim()) {toast('请填写公司名和管理员姓名','warn');return;}
+        const tr=document.createElement('tr');
+        tr.innerHTML='<td><b class="tt">'+w+' <span class="bdg brd np">v13 新增</span></b></td><td><span class="bdg '+rc+' np">'+cat+'</span></td><td class="tm">全文</td><td class="tm">'+fix+'</td><td><span class="bdg '+rc+' np">'+risk+'</span></td><td class="rowact"><button class="btn sm gho" data-act="toast" data-msg="编辑词条（演示）">编辑</button><button class="btn sm gho dng" data-act="del-word">删除</button></td>';
+        $('#lexTbl tbody').prepend(tr);closeModal();toast('已加入 v13 草稿，发布后下发','ok');
+      });break;
+    case 'del-word':{const tr=el.closest('tr');tr.style.opacity=.4;setTimeout(()=>tr.remove(),200);toast('已从草稿移除该词条','warn');}break;
+    case 'tpl-prompt': tplPrompt(el.dataset.tpl);break;
+    case 'play-demo':{const nm=(el.closest('tr')&&el.closest('tr').querySelector('.tt'))?el.closest('tr').querySelector('.tt').textContent:'模板案例';
+      const src=nm.indexOf('AI 生成')>=0?'../prototype/assets/demo/ai-gen.mp4':nm.indexOf('混剪')>=0?'../prototype/assets/demo/hunjian.mp4':'../prototype/assets/demo/daihuo.mp4';
+      modal('案例视频 · '+nm,'<div style="position:relative;border-radius:10px;overflow:hidden;background:#1a1a1a;display:grid;place-items:center;max-height:60vh"><video src="'+src+'#t=0.1" controls muted playsinline preload="metadata" style="width:auto;max-width:100%;max-height:60vh;display:block;object-fit:contain" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"></video><div style="display:none;position:absolute;inset:0;place-items:center;color:#fff;text-align:center;min-height:280px"><div><div style="font-size:28px">▶</div><div style="opacity:.85;font-size:12px;margin-top:4px">数字人介绍产品 · 样片</div></div></div></div><div class="mini" style="margin-top:10px">每个内置模板配一条案例视频，商家端选用前可预览；运营把真实样片放入 prototype/assets/demo/（命名见该目录 README）。</div>','关闭',closeModal);}break;
+    case 'new-tpl': modal('新增内置视频模板',
+      '<div class="split"><div class="field"><label>模板名 <span class="req">*</span></label><input class="inp" id="ntpName" placeholder="如：节日促销"></div><div class="field"><label>类型</label><select class="inp" id="ntpType"><option>挂素材（需客户产品图）</option><option>纯 AI（无需素材）</option></select></div></div>'+
+      '<div class="field"><label>分段构成（每段用哪种 AI）</label><input class="inp" id="ntpSeg" value="数字人口播 1-2s · 产品图 i2v · 字幕套壳"></div>'+
+      '<div class="field" style="margin:0"><label>预估成本/条</label><input class="inp" id="ntpCost" placeholder="¥（按各段单价估）"></div>'+
+      '<div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01"/></svg><span>文生视频段最贵，建议 ≤1；商家端按此模板逐段生成。</span></div>',
+      '上架模板',()=>{const nm=($('#ntpName').value||'').trim()||'新模板',ty=$('#ntpType').value.startsWith('纯')?'纯 AI':'挂素材',seg=($('#ntpSeg').value||'').trim(),cost=($('#ntpCost').value||'').trim()||'≈¥—';
+        if (!$('#ntName').value.trim() || !$('#ntAdmin').value.trim()) {toast('请填写公司名和管理员姓名','warn');return;}
+        const tr=document.createElement('tr');
+        tr.innerHTML='<td><b class="tt"></b></td><td><span class="bdg '+(ty==='挂素材'?'brd':'mut')+' np">'+ty+'</span></td><td class="tm">'+seg+'</td><td class="num-c">'+cost+'</td><td><span class="bdg ok np">上架</span></td><td class="rowact"><button class="btn sm gho" data-act="play-demo">▶ 案例</button><button class="btn sm gho" data-act="toast" data-msg="上传/替换案例视频（演示）">案例上传</button><button class="btn sm gho" data-act="toast" data-msg="编辑模板（演示）">编辑</button></td>';
+        $('#tplTbl tbody').prepend(tr);closeModal();toast('已上架内置模板「'+nm+'」，商家端可选用','ok');});break;
+    case 'pub-lexicon': modal('发布合规词库 v13','即将把 <b>v13</b>（+3 词 / 改2 词）发布并<b>下发到全部租户</b>，立即生效于商家端生成 / 导出预审。<br><br>此操作可回滚至 v12。','确认发布并下发',()=>{closeModal();overlay('正在下发 v13 到全部租户…',1400,()=>toast('合规词库 v13 已发布并下发全租户','ok'));});break;
+  }
+});
+</script>
+<script src="project-entitlements.js"></script><script src="project-opening.js"></script><script src="platform.js"></script></body>
+</html>
