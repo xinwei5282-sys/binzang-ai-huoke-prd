@@ -2249,7 +2249,7 @@ button.schedule-event:hover{text-decoration:underline}
 <script src="assets/project-agent-pilot.js?v=mobile-project-management"></script>
 <script src="assets/project-agent-static-preview.js?v=recorded-case-1"></script>
 <script src="assets/pilot-project-task-detail.js?v=13"></script>
-<script src="assets/project-agent-pilot-view.js?v=meeting-assignment-inbox"></script>
+<script src="assets/project-agent-pilot-view.js?v=sample-recording-flow"></script>
 <script src="assets/project-reports-demo.js"></script>
 <script src="assets/project-materials-demo.js"></script>
 <script src="assets/project-flow-demo.js"></script>
@@ -2887,7 +2887,7 @@ function restoreMeetingRecords(){
     if(item.mobileRecording&&item.status==='processing')queueWorkMeetingParsing(existing||item,{fail:item.simulateFailure});
   }
 }
-function createWorkMeetingItem(file,options={}){return {id:'meeting-'+crypto.randomUUID(),tenantId:getCurrentWorkAccount().tenantId,mobileRecording:options.mobileRecording||false,audioKey:options.audioKey||'',mediaType:(file.type||'').startsWith('video/')?'video':'audio',name:options.recordingName||file.name,status:'processing',stage:'uploaded',ownerAccountId:workHubState.currentAccountId,visibility:options.visibility||'private',selectedMemberIds:options.selectedMemberIds||[],customerId:options.customerId||null,projectId:options.projectId||null,projectLinkStatus:options.projectId?'linked':'pending',recommendedProjectId:null,duration:options.duration||'等待识别',headline:'',summary:'文件已接收，等待提取音轨 · 原型演示',chapters:[],needs:[],objections:[],decisions:[],transcript:[],actionItems:[],nextSteps:[],openQuestions:[],intent:{level:'待分析',confidence:0,evidenceTimestamp:'',evidence:'等待生成'}};}
+function createWorkMeetingItem(file,options={}){return {id:'meeting-'+crypto.randomUUID(),tenantId:getCurrentWorkAccount().tenantId,mobileRecording:options.mobileRecording||false,sampleRecordingKey:options.sampleRecordingKey||'',sampleAudioUrl:options.sampleAudioUrl||'',audioKey:options.audioKey||'',mediaType:(file.type||'').startsWith('video/')?'video':'audio',name:options.recordingName||file.name,status:'processing',stage:'uploaded',ownerAccountId:workHubState.currentAccountId,visibility:options.visibility||'private',selectedMemberIds:options.selectedMemberIds||[],customerId:options.customerId||null,projectId:options.projectId||null,projectLinkStatus:options.projectId?'linked':'pending',recommendedProjectId:null,duration:options.duration||'等待识别',headline:'',summary:'文件已接收，等待提取音轨 · 原型演示',chapters:[],needs:[],objections:[],decisions:[],transcript:[],actionItems:[],nextSteps:[],openQuestions:[],intent:{level:'待分析',confidence:0,evidenceTimestamp:'',evidence:'等待生成'}};}
 function finalizeMeetingProjectLink(item){if(!item.projectId){item.recommendedProjectId=recommendMeetingProject(item)?.id||null;item.projectLinkStatus=item.recommendedProjectId?'recommended':'pending';return;}ensureMeetingProjectMaterialLink(item);}
 function submitWorkMeetingUpload(file,options={}){
   if(!meetingAccess('上传资料')){toast('当前账号无法上传会议音视频','warn');return;}
