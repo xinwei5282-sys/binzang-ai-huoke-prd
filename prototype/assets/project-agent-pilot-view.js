@@ -1689,20 +1689,27 @@
       const status = task ? statusLabels[task.status] || '已派发' : item.linkedTaskId ? '已关联待办' : item.confirmed ? '已确认' : '待分配';
       const project = item.taskProjectId === undefined ? sourceItems.get(item.id)?.project_name :
         item.taskProjectId ? projects.get(item.taskProjectId) : '独立事项';
-      return '<div class="pa-evidence"><b>' + escape(item.title) + '</b>' + chip(status, status === '待分配' ? 'warn' : 'neutral') +
-        (project || item.ownerId ? '<p>' + escape([project, item.ownerId ? person(item.ownerId) : ''].filter(Boolean).join(' · ')) + '</p>' : '') + '</div>';
+      return '<div class="pa-sample-action"><div><b>' + escape(item.title) + '</b>' +
+        (project || item.ownerId ? '<p>' + escape([project, item.ownerId ? person(item.ownerId) : ''].filter(Boolean).join(' · ')) + '</p>' : '') +
+        '</div>' + chip(status, status === '待分配' ? 'warn' : 'neutral') + '</div>';
     }).join('');
     const canEdit = bridge.account() === account && bridge.mobileMeetingOptions?.().canRecord;
+    const dialog = body.closest('dialog');
+    dialog.classList.add('pa-recording-task-detail');
+    const waiting = items.filter(item => !item.confirmed).length;
     const container = document.createElement('div');
     container.innerHTML = section('对应待办', rows || '<p class="pa-empty">这条录音暂无对应待办。</p>',
-      canEdit && rows ? '<button class="btn pri" type="button" data-sample-assign>' +
-        (meeting && !unassignedMeetingActions(meeting) ? '查看待办' : '分配待办') + '</button>' : '');
+      waiting ? '<span class="pa-muted">' + waiting + ' 项待分配</span>' : '');
     const actionsSection = container.firstElementChild;
     actionsSection.dataset.sampleMeetingActions = '';
     const previous = body.querySelector('[data-sample-meeting-actions]');
     if (previous) previous.replaceWith(actionsSection);
     else body.prepend(actionsSection);
-    const button = body.querySelector('[data-sample-assign]');
+    dialog.querySelector('[data-sample-actions-footer]')?.remove();
+    if (canEdit && rows) dialog.insertAdjacentHTML('beforeend',
+      '<footer class="pa-mobile-assign-footer" data-sample-actions-footer><button class="btn pri" type="button" data-sample-assign>' +
+      (waiting ? '分配待办' : '查看待办') + '</button></footer>');
+    const button = dialog.querySelector('[data-sample-assign]');
     if (button) button.onclick = () => {
       const audio = record.audio_url ? new URL(record.audio_url, location.href) : null;
       const draft = meeting || bridge.importSampleMeetingDraft?.({
