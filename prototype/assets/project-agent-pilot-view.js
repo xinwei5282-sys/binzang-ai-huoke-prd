@@ -1111,7 +1111,7 @@
     const history = localMeetings ? section('本机会议', localMeetings) : '';
     if (caseOnly) {
       return referenceHeading('录音', '录音转写，沉淀项目纪要', 'record') + controls + history +
-        '<div data-pa-record-stats></div><section class="pa-record-library" aria-labelledby="paRecordLibraryTitle">' +
+        '<section class="pa-record-library" aria-labelledby="paRecordLibraryTitle">' +
         '<header class="pa-ref-list-heading"><h2 id="paRecordLibraryTitle">示例录音</h2></header>' +
         '<div data-pa-meeting-tasks data-pa-meeting-record></div></section>';
     }
@@ -1737,11 +1737,6 @@
         }).join('');
         if (meetings.length) host.parentElement.querySelector('[data-pa-meeting-empty]')?.remove();
         if (caseOnly) {
-          const risk = tasks.some(task => task.id === record?.id && task.risk);
-          const late = tasks.some(task => task.id === record?.id && globalThis.projectPilotOverdueDays(task));
-          const stats = stateRoot().querySelector('[data-pa-record-stats]');
-          if (stats) stats.innerHTML = referenceStats([['全部录音', meetings.length, 'record'],
-            ['风险录音', risk ? 1 : 0, 'check', 'amber'], ['已逾期', late ? 1 : 0, 'clock', 'red']]);
           for (const toggle of host.querySelectorAll('[data-audio-toggle]')) {
             const player = toggle.nextElementSibling;
             const update = () => toggle.setAttribute('aria-label', player.paused ? '播放录音' : '暂停录音');
@@ -2040,7 +2035,6 @@
         (new URLSearchParams(location.search).get('meetingApi') === '1'
           ? '<a href="/pilot/workflow?actor=' + workflowActor(actor) + '">项目管理联调</a>'
           : '<a href="?review=home">PC 工作台</a>') + '</div>' : '') +
-      ((panel === 'projects' || panel === 'tasks') && actor ? assistantTools(actor) : '') +
       (notices ? '<div class="pa-message" role="status">' + icon('check') + escape(notices) + '</div>' : '') +
       content + '</main>' + (!actor || back || editable || leader(actor) ? '' : mobileNav(state));
     loadPlayer(stateRoot());
