@@ -2249,7 +2249,7 @@ button.schedule-event:hover{text-decoration:underline}
 <script src="assets/project-agent-pilot.js?v=mobile-project-management"></script>
 <script src="assets/project-agent-static-preview.js?v=recorded-case-1"></script>
 <script src="assets/pilot-project-task-detail.js?v=13"></script>
-<script src="assets/project-agent-pilot-view.js?v=mobile-workbench-entries"></script>
+<script src="assets/project-agent-pilot-view.js?v=meeting-assignment-inbox"></script>
 <script src="assets/project-reports-demo.js"></script>
 <script src="assets/project-materials-demo.js"></script>
 <script src="assets/project-flow-demo.js"></script>
@@ -2884,6 +2884,7 @@ function restoreMeetingRecords(){
     if(existing)Object.assign(existing,item);else WORK_HUB_MEETINGS.unshift(item);
     if(canReadMeeting(item)&&item.projectId)ensureMeetingProjectMaterialLink(item);
     if(item.savedActionTasks)applyMeetingTasks(item,item.savedActionTasks);
+    if(item.mobileRecording&&item.status==='processing')queueWorkMeetingParsing(existing||item,{fail:item.simulateFailure});
   }
 }
 function createWorkMeetingItem(file,options={}){return {id:'meeting-'+crypto.randomUUID(),tenantId:getCurrentWorkAccount().tenantId,mobileRecording:options.mobileRecording||false,audioKey:options.audioKey||'',mediaType:(file.type||'').startsWith('video/')?'video':'audio',name:options.recordingName||file.name,status:'processing',stage:'uploaded',ownerAccountId:workHubState.currentAccountId,visibility:options.visibility||'private',selectedMemberIds:options.selectedMemberIds||[],customerId:options.customerId||null,projectId:options.projectId||null,projectLinkStatus:options.projectId?'linked':'pending',recommendedProjectId:null,duration:options.duration||'等待识别',headline:'',summary:'文件已接收，等待提取音轨 · 原型演示',chapters:[],needs:[],objections:[],decisions:[],transcript:[],actionItems:[],nextSteps:[],openQuestions:[],intent:{level:'待分析',confidence:0,evidenceTimestamp:'',evidence:'等待生成'}};}
@@ -2893,21 +2894,41 @@ function submitWorkMeetingUpload(file,options={}){
   if(options.projectId&&(!meetingProjectsEnabled()||!WORK_HUB_PROJECTS.some(p=>p.id===options.projectId&&canCurrentAccountAccessProject(p)))){toast('当前账号无法关联该项目','warn');return;}
   if(!file)return;if(!isMeetingMedia(file))return routeUnsupportedMeetingFile(file);
   const item=createWorkMeetingItem(file,options);
+  item.simulateFailure=Boolean(options.fail||file.name.includes('失败'));
+  saveMeetingRecord(item);
   WORK_HUB_MEETINGS.unshift(item);renderWorkHub();
-  queueWorkMeetingParsing(item,{fail:options.fail||file.name.includes('失败'),onSettled:options.onSettled});
+  queueWorkMeetingParsing(item,{fail:item.simulateFailure,onSettled:options.onSettled});
   return item;
 }
 function queueWorkMeetingParsing(item,{fail=false,onSettled}={}){
   const stages=['extracting_audio','transcribing','diarizing','summarizing','ready'];let index=0;
-  const advance=()=>{item.stage=fail&&index===2?'failed':stages[index++];if(item.stage==='ready'){item.status='ready';if(!item.mobileRecording)item.duration='18:42';item.headline='会议识别出明确下一步，需由负责人确认后执行。';item.summary='已从会议音视频提炼文本并生成总结 · 原型演示';item.transcript=[{start:'00:01:08',speaker:'说话人 1',text:'这里展示 AI 识别的会议文本。'}];item.chapters=[{title:'下一步讨论',timeRange:'00:01:08',summary:'会议出现明确下一步。',evidenceTimestamp:'00:01:08'}];item.needs=[];item.objections=[];item.decisions=[{text:'下一步由负责人确认会议结论',evidenceTimestamp:'00:01:08'}];item.actionItems=[{id:'action-'+Date.now(),title:'确认会议下一步',owner:'待分配',dueAt:'待确认',evidenceTimestamp:'00:01:08',confirmed:false,selected:true}];item.nextSteps=[{text:'确认行动项后进入工作台待办',destination:'工作台 / 我的待办',evidenceTimestamp:'00:01:08'}];item.openQuestions=[];item.intent={level:'待人工判断',confidence:0.68,evidenceTimestamp:'00:01:08',evidence:'会议中出现明确下一步'};if(getCurrentWorkAccount().id===item.ownerAccountId)finalizeMeetingProjectLink(item);}
+  const advance=()=>{
+    const current=JSON.parse(localStorage.getItem(meetingRecordPrefix(item.tenantId)+item.id)||'null');
+    if(current&&current.status!=='processing'){
+      Object.assign(item,current);
+      if(current.savedActionTasks)applyMeetingTasks(item,current.savedActionTasks);
+      window.dispatchEvent(new Event('work-meeting-parsed'));
+      return;
+    }
+    item.stage=fail&&index===2?'failed':stages[index++];if(item.stage==='ready'){item.status='ready';if(!item.mobileRecording)item.duration='18:42';item.headline='会议识别出明确下一步，需由负责人确认后执行。';item.summary='已从会议音视频提炼文本并生成总结 · 原型演示';item.transcript=[{start:'00:01:08',speaker:'说话人 1',text:'这里展示 AI 识别的会议文本。'}];item.chapters=[{title:'下一步讨论',timeRange:'00:01:08',summary:'会议出现明确下一步。',evidenceTimestamp:'00:01:08'}];item.needs=[];item.objections=[];item.decisions=[{text:'下一步由负责人确认会议结论',evidenceTimestamp:'00:01:08'}];item.actionItems=[{id:'action-'+Date.now(),title:'确认会议下一步',owner:'待分配',dueAt:'待确认',evidenceTimestamp:'00:01:08',confirmed:false,selected:true}];item.nextSteps=[{text:'确认行动项后进入工作台待办',destination:'工作台 / 我的待办',evidenceTimestamp:'00:01:08'}];item.openQuestions=[];item.intent={level:'待人工判断',confidence:0.68,evidenceTimestamp:'00:01:08',evidence:'会议中出现明确下一步'};if(getCurrentWorkAccount().id===item.ownerAccountId)finalizeMeetingProjectLink(item);}
     const settled=['ready','failed'].includes(item.stage);
-    if(settled)saveMeetingRecord(item);
-    renderWorkHub();if(settled)onSettled?.(item);else setTimeout(advance,320);};
+    if(settled){
+      item.status=item.stage;
+      saveMeetingRecord(item);
+    }
+    renderWorkHub();
+    if(settled){
+      onSettled?.(item);
+      window.dispatchEvent(new Event('work-meeting-parsed'));
+    }else setTimeout(advance,320);
+  };
   setTimeout(advance,180);
 }
 function retryWorkMeetingParsing(id,onSettled){const meeting=WORK_HUB_MEETINGS.find(item=>item.id===id);
   if(!canReadMeeting(meeting)||!meetingAccess('上传资料')||meeting.stage!=='failed')return false;
-  meeting.stage='transcribing';meeting.status='processing';renderWorkHub();queueWorkMeetingParsing(meeting,{onSettled});return true;
+  const next={...meeting,stage:'transcribing',status:'processing',simulateFailure:false};
+  saveMeetingRecord(next);
+  Object.assign(meeting,next);renderWorkHub();queueWorkMeetingParsing(meeting,{onSettled});return true;
 }
 function meetingAssignees(project=null){
   const account=getCurrentWorkAccount();
@@ -6798,7 +6819,8 @@ if(meetingMinutesPanel&&!meetingMinutesPanel.querySelector('[data-meeting-bounda
       projects:meetingProjectsEnabled()?WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject).map(({id,name})=>[id,name]):[],
     }),
     mobileRecordedMeetings: account => getCurrentWorkAccount().id===account
-      ? WORK_HUB_MEETINGS.filter(item=>item.mobileRecording&&canReadMeeting(item)) : [],
+      ? WORK_HUB_MEETINGS.filter(item=>canReadMeeting(item)&&
+        (item.mobileRecording||localStorage.getItem(meetingRecordPrefix(item.tenantId)+item.id))) : [],
     mobileMeetingTasks: account => getCurrentWorkAccount().id===account
       ? WORK_HUB_TASKS.filter(task=>WORK_HUB_MEETINGS.some(item=>item.id===task.sourceMeetingId&&item.mobileRecording)&&
         (canCurrentAccountSeeWorkItem(task)||canReviewMeetingTask(task)))
