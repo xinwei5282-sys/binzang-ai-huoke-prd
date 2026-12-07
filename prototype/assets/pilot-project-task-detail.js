@@ -160,6 +160,7 @@
       if (!response.ok) throw new Error(data.error || '暂时无法读取任务。');
       if (meetingTitle) {
         renderMinutes(body, data);
+        globalThis.projectAgentPilotView?.renderSampleMeetingActions(body, data);
         status.hidden = true;
         return;
       }
