@@ -1085,6 +1085,7 @@
     return Math.floor((recording.total + (recording.started ? Date.now() - recording.started : 0)) / 1000);
   }
   function recordHome(state, view) {
+    if (!hasFeature('extract')) return heading('会议录音') + section('会议纪要未开通', '请联系管理员开通会议纪要。');
     if (caseOnly) {
       const modeUrl = mode => '/pilot/meeting?mode=' + mode + '&amp;actor=' + encodeURIComponent(actor);
       return referenceHeading('录音', '录音转写，沉淀项目纪要', 'record') + '<div data-pa-record-stats></div>' +
@@ -1101,7 +1102,6 @@
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
     const integration = live ? '<div class="pa-mobile-strip"><span>演示录音台</span>' +
       '<a href="/pilot/meeting">录音与纪要联调</a></div>' : '';
-    if (!hasFeature('extract')) return heading('会议录音') + section('会议与资料提取未开通', '手工项目与任务仍可使用。');
     return heading('会议录音') + integration +
       '<section class="pa-record"><div class="pa-rec-icon">' + icon('record') + '</div><b class="pa-timer" id="paTimer">' + timerText(active ? counter() : 0) + '</b>' +
       (active ? '<p>' + (recording.started ? '模拟录音中' : '已暂停') + '</p>' : '') + '<div class="pa-actions">' +
@@ -1123,6 +1123,7 @@
         '<label class="pa-choice"><input type="checkbox" name="fail" value="1"> 模拟一次转写失败</label>' + footer('保存并生成纪要'));
   }
   function recordingDetail(state, view) {
+    if(!hasFeature('extract'))return heading('会议纪要未开通');
     const item = view.meetings.find(entry => entry.id === ref);
     if (!item) return heading('会议记录不可用', '该记录超出当前账号范围。', true);
     const title = heading(escape(item.title), escape(projectTitle(state, item.project)) + ' · ' + (item.audioKey ? '本地上传录音' : timerText(item.seconds)), true);
@@ -1158,6 +1159,7 @@
   }
 
   function archivedMeetings(view, projectId) {
+    if (!hasFeature('extract')) return [];
     return view.meetings.filter(item => item.project === projectId && item.status === 'published')
       .sort((left, right) => (right.publishedAt || right.at).localeCompare(left.publishedAt || left.at));
   }
@@ -2164,7 +2166,7 @@
     const view = demo.forActor(state, account);
     const item = view.blockers.find(entry => entry.id === id);
     const task = view.tasks.find(entry => entry.id === id);
-    const meeting = action === 'meeting' ? view.meetings.find(entry => entry.id === id && entry.status === 'published') : null;
+    const meeting = action === 'meeting' && hasFeature('extract') ? view.meetings.find(entry => entry.id === id && entry.status === 'published') : null;
     const deliverable = action === 'deliverable' ? view.projects.flatMap(project =>
       demo.taskDeliverables(state, account, project.id)).find(entry => entry.id === id) : null;
     if ((action === 'blocker' && !item) || (action === 'task' && !task) ||

@@ -21,7 +21,9 @@ test('backoffice shell keeps the approved compact system', () => {
     '--panel-radius:6px', '--control-h:36px', '--row-h:44px',
     '--drawer-w:560px', '--motion-fast:140ms', '--motion-base:220ms'
   ]) assert.ok(html.includes(token), `missing ${token}`);
-  assert.match(html, /PingFang SC.*HarmonyOS Sans SC.*Microsoft YaHei/);
+  assert.match(html, /href="assets\/shared-typography\.css"/);
+  const typography = readFileSync(new URL('../assets/shared-typography.css', import.meta.url), 'utf8');
+  assert.match(typography, /PingFang SC.*HarmonyOS Sans SC.*Microsoft YaHei/);
 });
 
 test('workbench prioritizes business overview and actionable tasks', () => {
@@ -142,7 +144,9 @@ test('project and office workflow forms reuse the standard form controls', () =>
 test('workbench and project filters share the dropdown chrome and toolbar width', () => {
   assert.match(html, /<select class="inp filter-width" id="workTaskFilter"/);
   assert.match(html, /<details class="project-filter filter-width" id="projectFilterMenu"><summary class="inp dropdown-trigger"/);
-  assert.match(html, /:is\(select\.inp:not\(\[multiple\]\):not\(\[size\]\),summary\.inp\.dropdown-trigger\)\{[^}]*appearance:none[^}]*padding-inline-end:32px[^}]*background-image:url[^}]*background-position:right 11px center/);
+  assert.match(html, /href="assets\/shared-select\.css"/);
+  const selectStyle = readFileSync(new URL('../assets/shared-select.css', import.meta.url), 'utf8');
+  assert.match(selectStyle, /:is\(select\.inp:not\(\[multiple\]\):not\(\[size\]\),summary\.inp\.dropdown-trigger,[^{]+\{[^}]*appearance:none[^}]*padding-inline-end:32px[^}]*background-image:url[^}]*background-position:right 11px center/);
   assert.match(html, /\.filter-width\{width:160px/);
   assert.doesNotMatch(html, /\.project-filter>summary::after/);
 });

@@ -7,28 +7,69 @@
   const names = {overview:'运营总览', channels:'渠道代开', industries:'行业包与 SOP', catalog:'功能目录', agents:'Agent 运营', connections:'数据与开放接口', audit:'调用与审计'};
   for (const [route,name] of Object.entries(names)) titles[route] = [name,'云家族企业 AI 平台'];
   const own = '企业大脑开放平台';
-  const products = [
-    ['kb','企业知识库','企业大脑','一企一库，总部授权人员维护上传、采集、分类、冲突审核和版本。'],
-    ['industryKnowledge','行业知识引用','企业大脑','引用行业发布版本，企业私有资料按租户隔离。'],
-    ['inference','行业模型推理','模型服务','调用已发布的行业模型版本，企业大脑维护评测和版本。'],
-    ['leads','线索获客','AI 获客','工作台接收咨询，按商家设置移交授权销售岗位或 CRM。'],
-    ['knowledge','企业知识问答','企业大脑','总部授权人员维护知识，成员使用获准内容。'],
-    ['poster','营销海报','AI 获客','市场岗位调用企业品牌素材与海报 Skill。'],
-    ['video','营销视频','AI 获客','市场岗位依据素材授权生成视频草稿。'],
-    ['slides','演示文稿','AI 获客','市场岗位引用获准材料生成 PPT。'],
-    ['data','经营数据服务','经营分析','总部绑定指标、组织范围与获准的数据源。'],
-    ['brief','经营分析 Agent','经营分析','按企业规则查询经营指标，向有权接收人投递简报。'],
-    ...grant.catalog.map(([id,name,hint])=>[id,name,'项目管理',hint]),
-    ['api','开放 API / MCP','外部应用','应用绑定租户、调用范围、额度与到期时间。'],
-    ['sales','AI 销售','销售服务','列入总体规划，另行排期。']
-  ].map(([id,name,family,scope])=>({id,name,family,scope}));
+  const modules = [
+    {name:'企业大脑与知识库', sections:[
+      {name:'', items:[
+        ['kb','企业知识库','一企一库，总部授权人员维护上传、采集、分类、冲突审核和版本。'],
+        ['knowledge','企业知识问答','总部授权人员维护知识，成员使用获准内容。'],
+        ['industryKnowledge','行业知识引用','引用行业发布版本，企业私有资料按租户隔离。'],
+      ]},
+    ]},
+    {name:'品牌与内容营销', sections:[
+      {name:'品牌', items:[
+        ['brand','品牌规划与 VI','管理品牌定位、标识与视觉规范。'],
+      ]},
+      {name:'图文与演示', items:[
+        ['poster','营销海报','市场岗位调用企业品牌素材与海报 Skill。'],
+        ['moments','朋友圈图文','生成、编辑和导出朋友圈图文草稿。'],
+        ['wechat','公众号文章','创作与复核公众号文章，发布取决于渠道授权。'],
+        ['slides','PPT 演示文稿','市场岗位引用获准材料生成 PPT。'],
+      ]},
+      {name:'视频', items:[
+        ['video','营销视频','市场岗位依据素材授权生成视频草稿。'],
+        ['remix','AI 混剪','组合脚本、片段、口播和字幕。'],
+        ['avatar','数字人','管理数字人形象及其口播素材。'],
+      ]},
+    ]},
+    {name:'AI 获客', sections:[
+      {name:'', items:[
+        ['acquisitionPlan','获客计划','制定渠道计划与交付排期。'],
+        ['viralTrack','爆款追踪','追踪热门内容并整理选题。'],
+        ['leads','线索获客','工作台接收咨询，按商家设置移交授权销售岗位或 CRM。'],
+        ['sales','AI 销售','列入总体规划，另行排期。'],
+      ]},
+    ]},
+    {name:'项目管理', sections:[
+      {name:'', items:[
+        ...grant.catalog,
+      ]},
+    ]},
+    {name:'企业经营分析', sections:[
+      {name:'', items:[
+        ['diagnosis','企业诊断','整理企业画像并生成经营诊断。'],
+        ['brief','经营分析 Agent','调用经营分析智能体生成经营简报；使用前由总部绑定数据源与指标授权范围。'],
+      ]},
+      {name:'配套数据服务', items:[
+        ['data','经营数据服务','总部绑定指标、组织范围与获准的数据源。'],
+      ]},
+    ]},
+    {name:'开放服务', sections:[
+      {name:'', items:[
+        ['inference','行业模型推理','调用已发布的行业模型版本，企业大脑维护评测和版本。'],
+        ['api','开放 API / MCP','应用绑定租户、调用范围、额度与到期时间。'],
+      ]},
+    ]},
+  ];
+  const capabilityGroups = modules.map(module=>module.name);
+  const products = modules.flatMap(module=>module.sections.flatMap(section=>
+    section.items.map(([id,name,scope])=>({id,name,scope,family:module.name,section:section.name}))));
   const product = id => products.find(item=>item.id===id);
   const isProject = id => grant.catalog.some(([key])=>key===id);
-  const deps = {knowledge:['kb'],poster:['knowledge'],video:['knowledge'],slides:['knowledge'],brief:['data'],extract:['base'],report:['base'],analysis:['base'],write:['base','extract']};
+  const deps = {knowledge:['kb'],poster:['knowledge'],video:['knowledge'],slides:['knowledge'],brief:['data'],...grant.dependencies};
   const agents = [
     ['项目管理 Agent','write','proj.follow','1.2','人工确认行动项后','项目任务、派工动作','有派工权的项目成员确认，项目系统复核并返回任务号。'],
     ['日报 Agent','report','proj.daily','1.1','员工发起或按企业日历','语言模型、授权工作记录','以本人身份整理，员工确认后主管按所管项目回读。'],
-    ['会议 Agent','extract','proj.meeting','1.0','录音就绪后','语音识别、语言模型','录音与转写按材料授权，会议发起与任务派工分别验权。'],
+    ['会议纪要 Agent','extract','proj.meeting','1.0','录音就绪后','语音识别、语言模型','录音与转写按材料授权，会议发起与任务派工分别验权。'],
     ['项目经营分析 Agent','analysis','proj.analysis','1.0','主管查看项目分析时','项目指标、风险分析','仅汇总该成员所管项目。'],
     ['经营分析 Agent','brief','biz.brief','1.1','定时简报或按需调用','经营指标、行业模型','按规则授权取数，投递时复核接收人权限。']
   ];
@@ -89,25 +130,54 @@
   function layoutList(headers,body){
     return '<div class="ops-scroll"><table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
   }
+  function modulePanels(options, row, initial) {
+    return capabilityGroups.map(family=>{
+      const items=options.filter(c=>c.family===family);
+      if(!items.length)return '';
+      const sections=[...new Set(items.map(c=>c.section))].map(section=>{
+        const subset=items.filter(c=>c.section===section);
+        return (section?'<h6>'+esc(section)+'</h6>':'')+'<div class="nt-items">'+subset.map(row).join('')+'</div>';
+      }).join('');
+      const count=items.filter(c=>initial.includes(c.id)).length;
+      return '<details class="nt-options" data-family="'+esc(family)+'" '+(count&&family!=='开放服务'?'open':'')+'><summary><b>'+esc(family)+'</b><small>已选 '+count+' / '+items.length+'</small></summary>'+sections+'</details>';
+    }).join('');
+  }
+  function syncPanelCounts(container) {
+    for(const panel of container.querySelectorAll('.nt-options')){
+      const boxes=[...panel.querySelectorAll('input[type=checkbox]')];
+      panel.querySelector('summary small').textContent='已选 '+boxes.filter(box=>box.checked).length+' / '+boxes.length;
+    }
+  }
   function openGrants(id){getRow(id)?.querySelector('[data-project-grants]')?.click();}
   function changeBundle(id,fromPack=false){
     const industry=currentIndustry(id), bundle=pack(industry), old=subscription(id);
-    const options=products.filter(c=>!isProject(c.id)&&c.id!=='sales');
-    const initial=new Set(fromPack?[...old.ids,...bundle.ids]:old.ids);
-    const fields=options.map(c=>'<label class="pg-option"><input type="checkbox" data-cap="'+c.id+'" '+(initial.has(c.id)?'checked':'')+'><span><b>'+c.name+'</b><small>'+c.scope+'</small></span></label>').join('');
+    const options=products.filter(c=>c.id!=='sales');
+    const previousProject=grant.read(id);
+    const previous=[...old.ids,...grant.catalog.filter(([cap])=>previousProject.flags[cap]).map(([cap])=>cap)];
+    const initial=fromPack?[...previous,...bundle.ids]:previous;
+    const fields=modulePanels(options,c=>'<label class="pg-option"><input type="checkbox" data-cap="'+c.id+'" '+(initial.includes(c.id)?'checked':'')+'><span><b>'+c.name+'</b><small>'+c.scope+'</small></span></label>',initial);
     modal('配置商家能力', '<p class="ops-sub">'+esc(tenantName(id))+' · '+esc(industry)+' · '+(fromPack?'应用行业包 v'+bundle.version:'单项开通')+'</p>'+fields+'<p data-feedback role="status"></p>','保存配置',()=>{
       if(!isActive(id)){toast('商家账号当前不可用','warn');return;}
-      if(old.version!==subscription(id).version){toast('配置已变更，请重新打开','warn');return;}
+      if(old.version!==subscription(id).version||grant.read(id).version!==previousProject.version||(fromPack&&pack(industry).version!==bundle.version)){toast('配置已变更，请重新打开','warn');return;}
       const selected=[...document.querySelectorAll('#modal [data-cap]:checked')].map(e=>e.dataset.cap);
       for(const cap of selected){
         const missing=(deps[cap]||[]).find(d=>!selected.includes(d));
         if(missing){document.querySelector('[data-feedback]').textContent=product(cap).name+'需要先开通'+product(missing).name;return;}
       }
-      const changes=options.filter(c=>old.ids.includes(c.id)!==selected.includes(c.id)).map(c=>(selected.includes(c.id)?'开通':'关闭')+c.name);
+      const changes=options.filter(c=>previous.includes(c.id)!==selected.includes(c.id)).map(c=>(selected.includes(c.id)?'开通':'关闭')+c.name);
       const packVersion=fromPack?bundle.version:old.packVersion;
       if(changes.length||packVersion!==old.packVersion){
-        save('subscription.'+id,{ids:selected,version:old.version+1,packVersion});
-        event('能力开通',id,[...changes,...(fromPack?['采用'+industry+'包 v'+packVersion]:[])].join('、'));
+        const keys=[grant.prefix+id,key+'subscription.'+id,key+'changes'];
+        const before=keys.map(k=>localStorage.getItem(k));
+        try {
+          grant.save(id,previousProject.version,Object.fromEntries(grant.catalog.map(([cap])=>[cap,selected.includes(cap)])),previousProject.active);
+          save('subscription.'+id,{ids:selected.filter(cap=>!isProject(cap)),version:old.version+1,packVersion});
+          event('能力开通',id,[...changes,...(fromPack?['采用'+industry+'包 v'+packVersion]:[])].join('、'));
+        } catch(error) {
+          keys.forEach((k,i)=>{if(before[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,before[i]);});
+          document.querySelector('#modal [data-feedback]').textContent='保存失败，请重试。';return;
+        }
+        window.projectOpening.refreshSummary(getRow(id));
       }
       closeModal();refresh();toast('商家配置已保存','ok');
     },true);
@@ -115,7 +185,7 @@
   }
   function editPack(industry){
     const currentPack=pack(industry);
-    const inputs=products.filter(c=>!isProject(c.id)&&c.id!=='sales').map(c=>'<label class="pg-option"><input data-pick="'+c.id+'" type="checkbox" '+(currentPack.ids.includes(c.id)?'checked':'')+'>'+c.name+'</label>').join('');
+    const inputs=modulePanels(products.filter(c=>c.id!=='sales'),c=>'<label class="pg-option"><input data-pick="'+c.id+'" type="checkbox" '+(currentPack.ids.includes(c.id)?'checked':'')+'>'+c.name+'</label>',currentPack.ids);
     modal('发布'+industry+'行业包','<label class="field">标准 SOP<input class="inp" id="opsSop" value="'+esc(currentPack.sop)+'" maxlength="140"></label>'+inputs+'<p data-feedback role="status">发布后由运营为指定商家应用新版本。</p>','发布 v'+(currentPack.version+1),()=>{
       const sop=document.querySelector('#opsSop').value.trim();
       const ids=[...document.querySelectorAll('#modal [data-pick]:checked')].map(c=>c.dataset.pick);
@@ -128,6 +198,9 @@
       closeModal();refresh();toast('行业包版本已发布','ok');
     },true);
   }
+  document.addEventListener('change',event=>{
+    if(event.target.matches('#modal [data-cap], #modal [data-pick]'))syncPanelCounts(document.querySelector('#modal'));
+  });
   function calls(){return [...read('checks',[]),...sample];}
   function overview(){
     const list=rows(),active=list.filter(r=>isActive(r.dataset.tenantId)).length;
@@ -148,21 +221,166 @@
     return lead('渠道代开','平台按行业授予渠道代开资格，每次开户记录所属渠道。',btn('授权渠道','channel-new','','pri'))+
       '<div class="card pad">'+layoutList(['受托渠道','允许行业','已代开商家','资格','操作'],channels().map(c=>'<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.industry)+'</td><td>'+rows().filter(r=>r.dataset.channel===c.id).length+' 家</td><td>'+badge(c.active?'可代开':'已暂停',c.active?'ok':'mut')+'</td><td>'+btn(c.active?'暂停':'恢复','channel-toggle',c.id)+'</td></tr>').join(''))+'</div>';
   }
-  function openingSource(){
-    const next=document.querySelector('#ntNext'), box=document.createElement('div');
-    box.className='field';box.innerHTML='<label for="ntChannel">开户来源</label><select id="ntChannel" class="inp"></select>';
-    next.closest('.field').before(box);
-    function choices(){
-      const industry=document.querySelector('#ntIndustry').value;
-      box.querySelector('select').innerHTML='<option value="">平台直开</option>'+channels().filter(c=>c.active&&c.industry===industry).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · 授权代开</option>').join('');
+  function openAccount(pending, editing=false) {
+    const companyKey='yunjiazu.project.newCompanies.v1';
+    const id=pending?.dataset.tenantId||crypto.randomUUID();
+    const stored=()=>JSON.parse(localStorage.getItem(companyKey)||'[]').find(company=>company.id===id);
+    const original=stored();
+    const subscriptionAtOpen=subscription(id);
+    const projectAtOpen=grant.read(id);
+    const originalCaps=editing?[...subscriptionAtOpen.ids,...grant.catalog.filter(([cap])=>projectAtOpen.flags[cap]).map(([cap])=>cap)]:[];
+    const title=editing?'编辑商家账号':'开通商家账号';
+    const field=(id,label,control)=>'<div class="field"><label for="'+id+'">'+label+'</label>'+control+'</div>';
+    const input=(id,label,type='text',hint='')=>field(id,label,'<input class="inp" id="'+id+'" type="'+type+'" placeholder="'+hint+'">');
+    const select=(id,label,options)=>field(id,label,'<select class="inp" id="'+id+'">'+options+'</select>');
+    const icons=['M3 12h4l2-6 4 12 2-6h6','M12 19c-6 0-9-5-9-10 4 0 7 2 9 5 2-3 5-5 9-5 0 5-3 10-9 10Zm0-5c-1-2-2-4-2-6l2-4 2 4c0 2-1 4-2 6Z','M3 21h18M5 20V5l9-2v17m0-12h5v12M8 8h2m-2 4h2m-2 4h2'];
+    const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    const industries=groups.map((g,i)=>'<label class="nt-sector"><input type="radio" name="ntIndustry" value="'+esc(g)+'">'+icon(icons[i])+'<span>'+esc(g)+'</span></label>').join('');
+    const first='<section id="ntAccount"><fieldset class="nt-sectors"><legend>所属行业 <i>*</i></legend><div>'+industries+'</div></fieldset>'+
+      '<h3>商家资料</h3><div class="nt-grid">'+input('ntName','公司名称 *','text','输入企业全称')+select('ntChannel','开户来源','')+
+      select('ntPkg','服务套餐 *','<option>标准版</option><option>旗舰版</option>')+input('ntExpiry','服务到期日 *','date')+'</div>'+
+      '<h3>管理员账号</h3><div class="nt-grid">'+input('ntAdmin','管理员姓名 *','text','输入姓名')+input('ntPhone','登录手机号','tel','输入手机号码')+
+      (editing?'':field('ntPwd','初始密码','<div class="nt-password"><input class="inp" id="ntPwd"><button class="btn" data-act="gen-pwd">重新生成</button></div>'))+'</div></section>';
+    const review='<aside class="nt-review"><details id="ntReview" open><summary>'+(editing?'账号摘要':'开户摘要')+'</summary><div id="ntReceipt"></div></details></aside>';
+    let bundle, step=1;
+    const opener=document.activeElement;
+    modal(title,'<div class="nt-work"><main class="nt-main">'+first+'<section id="ntFeatures" hidden></section></main>'+review+'</div>','下一步：配置功能',advance,true);
+    const form=document.querySelector('#modal'),get=id=>form.querySelector('#'+id);
+    form.classList.add('nt-wizard');
+    const heading=form.querySelector('h4'), footer=form.querySelector('.mf'),next=footer.querySelector('[data-mo]');
+    heading.innerHTML='<span>'+icon('M3 21h18M5 20V6l9-3v17m0-10h5v10M8 9h2m-2 4h2')+title+'</span><span class="nt-steps"><b>1　账号与行业</b><i></i><b>2　配置功能</b></span>';
+    footer.insertAdjacentHTML('afterbegin','<p class="nt-feedback" data-feedback role="status"></p>');
+    const feedback=footer.querySelector('[data-feedback]');
+    const back=document.createElement('button');back.className='btn';back.textContent='上一步';back.hidden=true;next.before(back);
+    const features=get('ntFeatures'), account=get('ntAccount'),radios=[...account.querySelectorAll('[name=ntIndustry]')];
+    const industryValue=()=>radios.find(r=>r.checked)?.value||'';
+    if(!editing)get('ntPwd').value='Lc@'+crypto.randomUUID().slice(0,8);
+    const end=new Date();end.setFullYear(end.getFullYear()+1);get('ntExpiry').value=end.toLocaleDateString('sv-SE');
+    if(pending){get('ntName').value=pending.querySelector('.tt').textContent;const known=radios.find(r=>r.value===pending.dataset.industry);if(known)known.checked=true;get('ntPkg').value=pending.cells[1].querySelector('.bdg')?.textContent||'标准版';}
+    if(editing){
+      for(const radio of radios)radio.disabled=true;
+      const packageName=pending.cells[1].querySelector('.bdg')?.textContent||pending.cells[1].firstChild.textContent.trim();
+      if(![...get('ntPkg').options].some(option=>option.value===packageName)) get('ntPkg').add(new Option(packageName,packageName));
+      get('ntPkg').value=packageName;
+      get('ntExpiry').value=pending.cells[5].textContent.trim();
+      get('ntAdmin').value=original?.admin||'';
+      get('ntPhone').value=pending.cells[4].textContent.trim().replace(/^—$/,'');
     }
-    choices();document.querySelector('#ntIndustry').addEventListener('change',choices);
-  }
-  function acceptSource(row){
-    const id=document.querySelector('#ntChannel').value;
-    if(id&&!channels().some(c=>c.id===id&&c.active&&c.industry===document.querySelector('#ntIndustry').value)){toast('渠道授权已变更，请重新选择开户来源','warn');return false;}
-    row.dataset.channel=id;
-    return true;
+    function selectedCaps(){return [...features.querySelectorAll('[data-opening-cap]:checked')].map(el=>el.dataset.openingCap);}
+    function updateSummary(){
+      const industry=industryValue(), details=industry&&pack(industry);
+      const selected=bundle?selectedCaps():(editing?originalCaps:(details?.ids||[]));
+      const term=step===1&&!editing?'行业推荐':'已选功能';
+      const summary=capabilityGroups.map(family=>{
+        const items=products.filter(c=>c.family===family&&selected.includes(c.id));
+        return items.length?'<h5>'+esc(family)+'</h5><ul>'+items.map(c=>'<li>'+esc(c.name)+'</li>').join('')+'</ul>':'';
+      }).join('');
+      syncPanelCounts(features);
+      get('ntReceipt').innerHTML='<h3>'+esc(get('ntName').value.trim()||'待填写商家')+'</h3><dl>'+
+        [['所属行业',industry||'待选择'],['服务套餐',get('ntPkg').value],['服务到期',get('ntExpiry').value||'待填写']].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
+        '<div class="nt-review-title"><b>'+term+'</b><span>'+selected.length+' 项</span></div>'+
+        (selected.length?summary:'<p>'+(industry?'暂无已选功能':'选定行业后显示推荐功能')+'</p>');
+      get('ntReview').querySelector('summary').dataset.count=step===2?'已选 '+selected.length+' 项':(industry||'待选行业');
+    }
+    function resetIndustry(){
+      bundle=null;features.replaceChildren();feedback.textContent='';
+      get('ntChannel').innerHTML='<option value="">平台直开</option>'+channels().filter(c=>c.active&&c.industry===industryValue()).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · 授权代开</option>').join('');
+      updateSummary();
+    }
+    account.oninput=()=>{feedback.textContent='';updateSummary();};
+    radios.forEach(r=>r.onchange=resetIndustry);resetIndustry();
+    if(editing){
+      const source=get('ntChannel');
+      source.replaceChildren(new Option(channels().find(c=>c.id===pending.dataset.channel)?.name||'平台直开',pending.dataset.channel||''));
+      source.disabled=true;
+    }
+    function showStep(n){
+      step=n;account.hidden=n!==1;features.hidden=n!==2;back.hidden=n!==2;
+      form.dataset.step=n;heading.querySelectorAll('b').forEach((item,i)=>item.setAttribute('aria-current',i+1===n?'step':'false'));
+      next.textContent=n===1?'下一步：配置功能':(editing?'保存修改':'确认开通');feedback.textContent='';
+      form.querySelector('.mb').scrollTop=0;form.querySelector('.nt-main').scrollTop=0;updateSummary();
+    }
+    showStep(1);radios.find(r=>r.checked)?.focus();
+    if(!industryValue())radios[0].focus();
+    back.onclick=()=>{showStep(1);radios.find(r=>r.checked)?.focus();};
+    const cancel=footer.querySelector('[data-mc]');
+    cancel.onclick=()=>{closeModal();opener?.focus();};
+    form.onkeydown=e=>{
+      if(!form.classList.contains('nt-wizard'))return;
+      if(e.key==='Escape'){e.preventDefault();cancel.click();return;}
+      if(e.key!=='Tab')return;
+      const controls=[...form.querySelectorAll('button, input, select, summary')].filter(el=>el.offsetWidth&&!el.disabled);
+      if(e.shiftKey&&e.target===controls[0]){e.preventDefault();controls.at(-1)?.focus();}
+      else if(!e.shiftKey&&e.target===controls.at(-1)){e.preventDefault();controls[0]?.focus();}
+    };
+    function showFeatures(){
+      bundle=pack(industryValue());
+      const available=products.filter(c=>c.id!=='sales');
+      const row=c=>{
+        const recommended=bundle.ids.includes(c.id),hint=(deps[c.id]||[]).map(d=>product(d).name).join('、');
+        return '<label class="nt-option" data-family="'+esc(c.family)+'"><input type="checkbox" data-opening-cap="'+c.id+'" '+((editing?originalCaps.includes(c.id):recommended)?'checked':'')+'><span><b>'+esc(c.name)+'</b>'+(recommended?' <em class="nt-recommended">行业推荐</em>':'')+'<small>'+esc(c.id==='brief'?'生成经营简报，需开通经营数据服务并绑定授权数据源。':hint?'需要'+hint:c.scope)+'</small></span></label>';
+      };
+      const families=capabilityGroups;
+      features.innerHTML='<div class="nt-feature-head"><div><h3>商家功能</h3><p>'+esc(industryValue())+'行业包 · v'+bundle.version+'</p></div><label>功能分类<select id="ntFilter"><option value="">全部分类</option>'+families.map(f=>'<option>'+esc(f)+'</option>').join('')+'</select></label></div>'+
+        modulePanels(available,row,editing?originalCaps:bundle.ids);
+      get('ntFilter').onchange=()=>{
+        const family=get('ntFilter').value;
+        for(const panel of features.querySelectorAll('.nt-options')){
+          panel.hidden=Boolean(family&&family!==panel.dataset.family);
+          if(family&&!panel.hidden)panel.open=true;
+        }
+      };
+      features.onchange=()=>{feedback.textContent='';updateSummary();};
+    }
+    function advance(){
+      if(step===1){
+        for(const [id,message] of [['ntName','请填写公司名'],['ntAdmin','请填写管理员姓名']]){
+          if((!editing||id!=='ntAdmin')&&!get(id).value.trim()){feedback.textContent=message;get(id).focus();return;}
+        }
+        if(!industryValue()){feedback.textContent='请选择所属行业';radios[0].focus();return;}
+        if(!editing&&(!get('ntExpiry').value||get('ntExpiry').value<new Date().toLocaleDateString('sv-SE'))){feedback.textContent='请选择有效的到期时间';get('ntExpiry').focus();return;}
+        if(!bundle)showFeatures();
+        showStep(2);get('ntFilter').focus();return;
+      }
+      if(!editing&&bundle.version!==pack(industryValue()).version){showFeatures();feedback.textContent='行业包已更新，请重新核对功能后开通。';return;}
+      const selected=selectedCaps();
+      if(!editing&&!selected.length){feedback.textContent='请至少选择一项开通功能';return;}
+      for(const id of selected){
+        const missing=(deps[id]||[]).find(dep=>!selected.includes(dep));
+        if(missing){
+          feedback.textContent=product(id).name+'需要先勾选'+product(missing).name;
+          const fix=document.createElement('button');fix.className='btn sm';fix.textContent='补全所需功能';
+          fix.onclick=()=>{
+            const required=new Set(selected);
+            for(const cap of required)for(const dep of deps[cap]||[])required.add(dep);
+            for(const box of features.querySelectorAll('[data-opening-cap]'))box.checked=required.has(box.dataset.openingCap);
+            feedback.textContent='依赖已补全，请核对后确认。';updateSummary();next.focus();
+          };
+          feedback.append(' ',fix);return;
+        }
+      }
+      const channel=get('ntChannel').value;
+      if(!editing&&channel&&!channels().some(c=>c.id===channel&&c.active&&c.industry===industryValue())){showStep(1);resetIndustry();feedback.textContent='渠道授权已变更，请重新选择开户来源';return;}
+      const companies=JSON.parse(localStorage.getItem(companyKey)||'[]');
+      if(!editing&&companies.some(c=>c.id===id)){feedback.textContent='该商家已开通，请刷新后查看档案';return;}
+      const cells=[get('ntName').value.trim(),get('ntPkg').value,'已开通',editing?pending.cells[3].textContent.trim():'1',get('ntPhone').value.trim()||'—',get('ntExpiry').value||(editing?pending.cells[5].textContent.trim():'—')];
+      const company={id,industry:industryValue(),channel,cells,admin:get('ntAdmin').value.trim()};
+      if(editing&&(JSON.stringify(stored())!==JSON.stringify(original)||subscription(id).version!==subscriptionAtOpen.version||grant.read(id).version!==projectAtOpen.version)){feedback.textContent='商家配置已更新，请刷新后重新编辑';return;}
+      const keys=[grant.prefix+id,key+'subscription.'+id,key+'changes',companyKey];
+      const before=keys.map(k=>localStorage.getItem(k));
+      try {
+        const project=grant.read(id);
+        grant.save(id,project.version,Object.fromEntries(grant.catalog.map(([cap])=>[cap,selected.includes(cap)])),true);
+        save('subscription.'+id,{ids:selected.filter(cap=>!isProject(cap)),version:subscription(id).version+1,packVersion:editing?subscriptionAtOpen.packVersion:bundle.version});
+        event(editing?'商家编辑':'商家开户',id,(editing?'保存资料与功能':'开通 '+industryValue()+' v'+bundle.version)+' · '+(selected.map(cap=>product(cap).name).join('、')||'暂无功能'));
+        localStorage.setItem(companyKey,JSON.stringify([...companies.filter(c=>c.id!==id),company]));
+      } catch(error){
+        keys.forEach((k,i)=>{if(localStorage.getItem(k)!==before[i]){if(before[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,before[i]);}});
+        feedback.textContent='保存失败，请重试。';return;
+      }
+      window.projectOpening.showCompany(company,pending);
+      refresh();record(id);toast(editing?'商家账号已更新':'商家账号及所选功能已开通','ok');
+    }
   }
   function editChannel(id){
     const list=channels(), channel=list.find(c=>c.id===id);
@@ -185,7 +403,7 @@
   }
   function catalog(){
     const visible=products.filter(c=>catalogGroup==='全部'||c.family===catalogGroup);
-    const filter='<label class="ops-select">能力分类<select data-opchange="family">'+['全部',...new Set(products.map(c=>c.family))].map(f=>'<option '+(f===catalogGroup?'selected':'')+'>'+f+'</option>').join('')+'</select></label>';
+    const filter='<label class="ops-select">能力分类<select data-opchange="family">'+['全部',...capabilityGroups].map(f=>'<option '+(f===catalogGroup?'selected':'')+'>'+f+'</option>').join('')+'</select></label>';
     const entries=visible.map(c=>'<tr><td><b>'+c.name+'</b><small>'+c.id+'</small></td><td>'+c.family+'</td><td>'+((deps[c.id]||[]).map(id=>product(id).name).join('、')||'可单独开通')+'</td><td>'+(c.id==='sales'?badge('后续规划'):status(tenant,c.id))+'</td><td>'+btn('查看','cap',c.id)+'</td></tr>').join('');
     return lead('功能目录','按商家核对能力、依赖和开通状态。')+'<div class="card pad"><div class="ops-tools">'+tenantSelect(tenant)+filter+btn('应用行业包','apply',tenant)+btn('单项开通','bundle',tenant,'pri')+'</div>'+layoutList(['能力','模块','最小依赖','商家状态',''],entries)+'</div>';
   }
@@ -223,7 +441,7 @@
     tenant=id;const row=getRow(id);
     const industry=currentIndustry(id), version=subscription(id).packVersion;
     const effective=version && (version===pack(industry).version?pack(industry):read('pack.'+industry+'.v'+version,null));
-    readOnly('商家档案','<dl class="ops-dl"><dt>商家</dt><dd>'+esc(tenantName(id))+'</dd><dt>行业与组织模板</dt><dd>'+esc(currentIndustry(id))+' · '+esc(pack(currentIndustry(id)).org)+'</dd><dt>开户来源</dt><dd>'+esc(channels().find(c=>c.id===row.dataset.channel)?.name||'平台直开')+'</dd><dt>账号状态</dt><dd>'+esc(row.cells[2].textContent.trim())+'</dd><dt>已采用行业版本</dt><dd>'+ (subscription(id).packVersion?'v'+subscription(id).packVersion:'尚未应用')+(effective?' · '+esc(effective.sop):'')+'</dd><dt>已生效能力</dt><dd>'+ (products.filter(c=>enabled(id,c.id)).map(c=>c.name).join('、')||'暂无')+'</dd></dl><div class="ops-tools">'+btn('查看功能目录','navigate','catalog')+btn('查看 Agent','navigate','agents')+'</div>');
+    readOnly('商家档案','<dl class="ops-dl"><dt>商家</dt><dd>'+esc(tenantName(id))+'</dd><dt>行业与组织模板</dt><dd>'+esc(currentIndustry(id))+' · '+esc(pack(currentIndustry(id)).org)+'</dd><dt>开户来源</dt><dd>'+esc(channels().find(c=>c.id===row.dataset.channel)?.name||'平台直开')+'</dd><dt>服务套餐</dt><dd>'+esc(row.cells[1].querySelector('.bdg')?.textContent||row.cells[1].firstChild.textContent.trim())+'</dd><dt>服务到期</dt><dd>'+esc(row.cells[5].textContent.trim())+'</dd><dt>账号状态</dt><dd>'+esc(row.cells[2].textContent.trim())+'</dd><dt>已采用行业版本</dt><dd>'+ (subscription(id).packVersion?'v'+subscription(id).packVersion:'尚未应用')+(effective?' · '+esc(effective.sop):'')+'</dd><dt>已生效能力</dt><dd>'+ (products.filter(c=>enabled(id,c.id)).map(c=>c.name).join('、')||'暂无')+'</dd></dl><div class="ops-tools">'+btn('查看功能目录','navigate','catalog')+btn('查看 Agent','navigate','agents')+'</div>');
   }
   function render(v){
     current=v;
@@ -239,7 +457,8 @@
   function refresh(){render(current);}
   function decorateTenants(){
     for(const row of rows()){
-      if(!row.querySelector('[data-ops="tenant-record"]'))row.querySelector('.rowact').insertAdjacentHTML('afterbegin',btn('档案','tenant-record',row.dataset.tenantId));
+      if(!row.querySelector('[data-ops="tenant-edit"]'))row.querySelector('.rowact').insertAdjacentHTML('afterbegin',btn('编辑','tenant-edit',row.dataset.tenantId));
+      row.querySelector('[data-ops=tenant-edit]').hidden=!isActive(row.dataset.tenantId);
     }
     const [state,pkg,search]=document.querySelector('[data-p="tenants"] .toolbar').querySelectorAll('select,input');
     const filter=()=>{for(const r of rows())r.hidden=(state.selectedIndex>0&&r.cells[2].textContent.trim()!==state.value)||(pkg.selectedIndex>0&&!r.cells[1].textContent.includes(pkg.value))||!r.textContent.includes(search.value.trim());};
@@ -264,9 +483,10 @@
     const el=e.target.closest('[data-ops]');if(!el)return;
     const {ops,value}=el.dataset;
     if(ops==='navigate'){closeModal();if(value==='failures'){query='';auditTenant='*';auditType='runs';failedOnly=true;go('audit');}else go(value);}
-    if(ops==='new'){go('tenants');document.querySelector('[data-p="tenants"] .lead [data-act="new-tenant"]').click();document.querySelector('#ntNext').value='industry';}
+    if(ops==='new'){go('tenants');document.querySelector('[data-p="tenants"] .lead [data-act="new-tenant"]').click();}
     if(ops==='channel-new'||ops==='channel-toggle')editChannel(value);
     if(ops==='tenant-record')record(value);
+    if(ops==='tenant-edit'&&isActive(value))openAccount(getRow(value),true);
     if(ops==='project')openGrants(value);
     if(ops==='apply'||ops==='bundle')changeBundle(value,ops==='apply');
     if(ops==='pack')editPack(value);
@@ -286,5 +506,14 @@
   new MutationObserver(()=>{if(current==='tenants')decorateTenants();}).observe(document.querySelector('#tenantTbl tbody'),{childList:true});
   window.addEventListener('storage',refresh);
   window.addEventListener('hashchange',()=>{if(document.querySelector('#login').style.display==='none')go(location.hash.slice(1));});
-  window.platformOps={render,refresh,openingSource,acceptSource,openIndustry(id){tenant=id;go('catalog');changeBundle(id,true);}};
+  for (const table of document.querySelectorAll('.page table')) {
+    const viewport=document.createElement('div');
+    viewport.className='ops-table-wrap';
+    viewport.tabIndex=0;
+    viewport.setAttribute('role','region');
+    viewport.setAttribute('aria-label',titles[table.closest('.page').dataset.p][0]+'表格');
+    table.before(viewport);
+    viewport.append(table);
+  }
+  window.platformOps={render,refresh,openAccount};
 })();

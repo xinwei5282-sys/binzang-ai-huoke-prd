@@ -63,7 +63,7 @@ try {
   if (profile.browser) {
     if (!profile.capture) throw new Error(`browser verification has no capture script for profile ${profile.label}`);
     const port = await browserPort();
-    const captures = new Set([profile.capture, ...(options.mode === 'full' ? manifest.requiredFullCaptures || [] : [])]);
+    const captures = new Set([...(options.mode === 'full' ? manifest.requiredFullCaptures || [] : []), profile.capture]);
     for (const capture of captures) {
       const script = resolve(root, capture);
       for (const [width, height] of [[1440, 900], [390, 844]]) {

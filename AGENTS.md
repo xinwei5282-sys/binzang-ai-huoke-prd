@@ -22,6 +22,11 @@
 - 用户未要求时不自动 push；用户要求“提交”时，分别汇报本地 commit 和远程 push 状态。
 - 新任务的标准隔离入口：`codex-task <task-slug> --dry-run` 先预演，确认后去掉 `--dry-run` 创建 `.worktrees/codex-<task-slug>` 和 `codex/<task-slug>` 分支并运行基线测试。全局入口不可用时，回退到 `node prototype/scripts/start-codex-task.mjs`。
 
+## UI 规范接入
+
+- 新建或修改后台页面时，先核对全局设计规范与项目 `DESIGN.md`。项目入口应直接引用已有共用字体、控件和样式规则。有实际项目差异时，在项目样式中局部覆盖，并在 `DESIGN.md` 记录适用页面与原因。
+- 商家工作台与平台运营后台共用 `prototype/assets/shared-typography.css` 和 `prototype/assets/shared-select.css`。交付时使用 `codex-verify --focus workspace-style` 检查实际运行样式。
+
 ## 验收
 
 - 开发中快速入口：`codex-verify --focus <name>`；用 `--list-focus` 查看可用范围，加 `--browser` 时自动启动并关闭隔离 Chrome。

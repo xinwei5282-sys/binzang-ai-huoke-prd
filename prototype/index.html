@@ -28,8 +28,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html{-webkit-font-smoothing:antialiased}
-body{font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overflow-x:hidden}
-.num,.disp{font-family:"Sora",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{font-family:var(--ui-font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overflow-x:hidden}
+.num,.disp{font-family:var(--ui-numeric-font);font-variant-numeric:tabular-nums}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px}
 .app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100vh}
 .rail{background:var(--rail);color:var(--rail-tx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;height:100dvh;overflow:clip}
@@ -447,8 +447,6 @@ body.login-active{height:100dvh;overflow:hidden}
 .btn:active{transform:scale(.98)}
 .btn:disabled,.btn.dis{box-shadow:none;opacity:.55}
 .inp,textarea,select{border-radius:var(--r-s);background:var(--surface);border-color:var(--line-2)}
-/* Native selects and custom filter triggers share one closed-control style. */
-:is(select.inp:not([multiple]):not([size]),summary.inp.dropdown-trigger){appearance:none;padding-inline-end:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;line-height:18px}
 summary.inp.dropdown-trigger{display:flex;align-items:center;list-style:none;cursor:pointer}
 summary.inp.dropdown-trigger::-webkit-details-marker{display:none}
 details[open]>summary.inp.dropdown-trigger{border-color:var(--brand)}
@@ -1266,7 +1264,8 @@ button.schedule-event:hover{text-decoration:underline}
 <link rel="stylesheet" href="assets/project-agent-pilot.css?v=knowledge-followups-report-groups">
 <link rel="stylesheet" href="assets/project-agent-mobile.css?v=10">
 <link rel="stylesheet" href="assets/project-agent-reference.css?v=16">
-</head>
+<link rel="stylesheet" href="assets/shared-select.css">
+<link rel="stylesheet" href="assets/shared-typography.css"></head>
 <body class="login-active" data-customer="general">
 <div class="login" id="login">
   <div class="lpanel">
@@ -2834,19 +2833,43 @@ function openWorkCustomerProfile(id){workHubState.selectedCustomerId=id;go('work
 function isMeetingMedia(file){return Boolean(file&&(/^(audio|video)\//.test(file.type||'')||/\.(mp3|wav|m4a|aac|flac|ogg|mp4|mov|mkv|webm)$/i.test(file.name||'')));}
 function routeUnsupportedMeetingFile(file){modal('上传位置不匹配','<div class="state-callout warning"><b>该资料请上传到企业知识</b><br>'+safeText(file?.name||'当前文件')+' 不是会议音频或视频。聊天记录、图片和文档统一在企业知识中处理。</div>','前往企业知识',()=>{closeModal();go('kb');showKbTab('content');},true);}
 function routeUnsupportedKnowledgeFile(file){modal('上传位置不匹配','<div class="state-callout warning"><b>会议音视频请前往会议纪要</b><br>'+safeText(file?.name||'当前文件')+' 将在那里完成转写、总结与行动项提取。</div>','前往会议纪要',()=>{closeModal();go('kb');showKbTab('memory');},true);}
+// The merchant demo and its operator account share the same local entitlement record.
+function meetingGrant(key){
+  const tenant=getCurrentWorkAccount().tenantId;
+  return projectGrant.allows(tenant==='tenant-weiran'?projectGrant.pilot:tenant,key);
+}
+function meetingAccess(action='查看'){return meetingGrant('extract')&&hasSystemAction('knowledge',action);}
+function meetingProjectsEnabled(){return meetingAccess()&&meetingGrant('base');}
+function canReadMeeting(meeting){return Boolean(meeting&&meetingAccess()&&canCurrentAccountSeeWorkItem(meeting));}
+function meetingRecordPrefix(){return 'merchant.meeting.v1/'+getCurrentWorkAccount().tenantId+'/';}
+function saveMeetingRecord(meeting){
+  localStorage.setItem(meetingRecordPrefix()+meeting.id,JSON.stringify(meeting));
+}
+function restoreMeetingRecords(){
+  const prefix=meetingRecordPrefix();
+  for(const key of Object.keys(localStorage).filter(key=>key.startsWith(prefix))){
+    let item;try {item=JSON.parse(localStorage.getItem(key));} catch {continue;}
+    if(!item?.id||item.tenantId!==getCurrentWorkAccount().tenantId)continue;
+    const existing=WORK_HUB_MEETINGS.find(meeting=>meeting.id===item.id);
+    if(existing)Object.assign(existing,item);else WORK_HUB_MEETINGS.unshift(item);
+    if(canReadMeeting(item)&&item.projectId)ensureMeetingProjectMaterialLink(item);
+  }
+}
 function createWorkMeetingItem(file,options={}){return {id:'meeting-'+Date.now(),tenantId:getCurrentWorkAccount().tenantId,mediaType:(file.type||'').startsWith('video/')?'video':'audio',name:file.name,status:'processing',stage:'uploaded',ownerAccountId:workHubState.currentAccountId,visibility:options.visibility||'private',selectedMemberIds:options.selectedMemberIds||[],customerId:options.customerId||null,projectId:options.projectId||null,projectLinkStatus:options.projectId?'linked':'pending',recommendedProjectId:null,duration:'等待识别',headline:'',summary:'文件已接收，等待提取音轨 · 原型演示',chapters:[],needs:[],objections:[],decisions:[],transcript:[],actionItems:[],nextSteps:[],openQuestions:[],intent:{level:'待分析',confidence:0,evidenceTimestamp:'',evidence:'等待生成'}};}
 function finalizeMeetingProjectLink(item){if(!item.projectId){item.recommendedProjectId=recommendMeetingProject(item)?.id||null;item.projectLinkStatus=item.recommendedProjectId?'recommended':'pending';return;}ensureMeetingProjectMaterialLink(item);}
 function submitWorkMeetingUpload(file,options={}){
+  if(!meetingAccess('上传资料')){toast('当前账号无法上传会议音视频','warn');return;}
+  if(options.projectId&&(!meetingProjectsEnabled()||!WORK_HUB_PROJECTS.some(p=>p.id===options.projectId&&canCurrentAccountAccessProject(p)))){toast('当前账号无法关联该项目','warn');return;}
   if(!file)return;if(!isMeetingMedia(file))return routeUnsupportedMeetingFile(file);
   const item=createWorkMeetingItem(file,options);
   WORK_HUB_MEETINGS.unshift(item);renderWorkHub();
   const stages=['extracting_audio','transcribing','diarizing','summarizing','ready'];let index=0;
-  const advance=()=>{item.stage=file.name.includes('失败')&&index===2?'failed':stages[index++];if(item.stage==='ready'){item.status='ready';item.duration='18:42';item.headline='会议识别出明确下一步，需由负责人确认后执行。';item.summary='已从会议音视频提炼文本并生成总结 · 原型演示';item.transcript=[{start:'00:01:08',speaker:'说话人 1',text:'这里展示 AI 识别的会议文本。'}];item.chapters=[{title:'下一步讨论',timeRange:'00:01:08',summary:'会议出现明确下一步。',evidenceTimestamp:'00:01:08'}];item.needs=[];item.objections=[];item.decisions=[{text:'下一步由负责人确认会议结论',evidenceTimestamp:'00:01:08'}];item.actionItems=[{id:'action-'+Date.now(),title:'确认会议下一步',owner:'待分配',dueAt:'待确认',evidenceTimestamp:'00:01:08',confirmed:false,selected:true}];item.nextSteps=[{text:'确认行动项后进入工作台待办',destination:'工作台 / 我的待办',evidenceTimestamp:'00:01:08'}];item.openQuestions=[];item.intent={level:'待人工判断',confidence:0.68,evidenceTimestamp:'00:01:08',evidence:'会议中出现明确下一步'};finalizeMeetingProjectLink(item);}renderWorkHub();if(!['ready','failed'].includes(item.stage))setTimeout(advance,320);};
+  const advance=()=>{item.stage=file.name.includes('失败')&&index===2?'failed':stages[index++];if(item.stage==='ready'){item.status='ready';item.duration='18:42';item.headline='会议识别出明确下一步，需由负责人确认后执行。';item.summary='已从会议音视频提炼文本并生成总结 · 原型演示';item.transcript=[{start:'00:01:08',speaker:'说话人 1',text:'这里展示 AI 识别的会议文本。'}];item.chapters=[{title:'下一步讨论',timeRange:'00:01:08',summary:'会议出现明确下一步。',evidenceTimestamp:'00:01:08'}];item.needs=[];item.objections=[];item.decisions=[{text:'下一步由负责人确认会议结论',evidenceTimestamp:'00:01:08'}];item.actionItems=[{id:'action-'+Date.now(),title:'确认会议下一步',owner:'待分配',dueAt:'待确认',evidenceTimestamp:'00:01:08',confirmed:false,selected:true}];item.nextSteps=[{text:'确认行动项后进入工作台待办',destination:'工作台 / 我的待办',evidenceTimestamp:'00:01:08'}];item.openQuestions=[];item.intent={level:'待人工判断',confidence:0.68,evidenceTimestamp:'00:01:08',evidence:'会议中出现明确下一步'};finalizeMeetingProjectLink(item);}if(['ready','failed'].includes(item.stage))saveMeetingRecord(item);renderWorkHub();if(!['ready','failed'].includes(item.stage))setTimeout(advance,320);};
   setTimeout(advance,180);
 }
-function retryWorkMeetingParsing(id){const meeting=WORK_HUB_MEETINGS.find(x=>x.id===id);if(meeting){meeting.stage='transcribing';meeting.status='processing';renderWorkHub();setTimeout(()=>{meeting.stage='ready';meeting.status='ready';finalizeMeetingProjectLink(meeting);renderWorkHub();},500);}}
+function retryWorkMeetingParsing(id){const meeting=WORK_HUB_MEETINGS.find(x=>x.id===id);if(canReadMeeting(meeting)&&meetingAccess('上传资料')&&meeting.stage==='failed'){meeting.stage='transcribing';meeting.status='processing';renderWorkHub();setTimeout(()=>{meeting.stage='ready';meeting.status='ready';finalizeMeetingProjectLink(meeting);saveMeetingRecord(meeting);renderWorkHub();},500);}}
 function openEnterpriseMeetingDetail(id){
-  const meeting=WORK_HUB_MEETINGS.find(item=>item.id===id);if(!meeting)return;
+  const meeting=WORK_HUB_MEETINGS.find(item=>item.id===id);if(!canReadMeeting(meeting)){toast('当前账号无法查看该会议纪要','warn');return;}
   const evidenceButton=(time,label=time)=>time?'<button class="btn sm gho meeting-evidence" data-act="open-meeting-evidence" data-time="'+safeText(time)+'">'+safeText(label)+'</button>':'';
   const transcript=meeting.transcript.map(row=>'<div class="meeting-transcript-row" data-transcript-time="'+safeText(row.start)+'"><button class="btn sm gho" data-act="seek-meeting" data-time="'+safeText(row.start)+'">'+safeText(row.start)+'</button><div><b>'+safeText(row.speaker)+'</b><p>'+safeText(row.text)+'</p></div></div>').join('')||'<p class="mini">正在生成说话人转写。</p>';
   const chapters=meeting.chapters?.length?meeting.chapters.map(item=>'<div class="meeting-chapter-row"><div>'+evidenceButton(item.evidenceTimestamp,item.timeRange)+'</div><div><b>'+safeText(item.title)+'</b><small>'+safeText(item.summary)+'</small></div></div>').join(''):'<p class="mini">本次会议暂未识别出章节。</p>';
@@ -2861,7 +2884,7 @@ function openEnterpriseMeetingDetail(id){
   const body='<div class="drawer-section"><h3>音视频来源</h3><div class="meeting-source"><button class="meeting-play" data-act="toggle-meeting-play" aria-label="播放会议">▶</button><div class="meeting-source-copy"><b>'+safeText(meeting.name)+'</b><small>'+safeText(meeting.duration)+' · '+(meeting.mediaType==='video'?'视频':'音频')+' · 播放器演示</small></div></div></div><div class="meeting-detail-tabs" role="tablist" aria-label="会议纪要内容"><button class="meeting-detail-tab on" role="tab" aria-selected="true" data-act="switch-meeting-tab" data-meeting-tab="summary">AI 总结</button><button class="meeting-detail-tab" role="tab" aria-selected="false" data-act="switch-meeting-tab" data-meeting-tab="transcript">逐字稿</button></div><section class="meeting-detail-panel" data-meeting-panel="summary">'+summary+'</section><section class="meeting-detail-panel" data-meeting-panel="transcript" hidden><div class="drawer-section"><h3>说话人转写</h3><p class="mini">逐字稿按发言人和时间轴排列；点击时间戳可定位回听。</p><div class="meeting-transcript">'+transcript+'</div></div></section><div class="note">原型演示 · AI 结果由员工或负责人判断，不会自动发送或对外承诺；未接入真实模型或接口。</div>';
   modal('会议纪要 · '+safeText(meeting.name),renderMeetingProjectLink(meeting)+body,'确认所选行动项',()=>{confirmMeetingActionItems(id);closeModal();},true);$('#modal')?.classList.add('wide','meeting-detail-modal');layoutMeetingWorkspace();
 }
-function confirmMeetingActionItems(id){const meeting=WORK_HUB_MEETINGS.find(x=>x.id===id);if(!meeting)return;const selected=new Set([...document.querySelectorAll('[data-meeting-action]:checked')].map(input=>input.dataset.meetingAction));meeting.actionItems.filter(item=>selected.has(item.id)).forEach(item=>{item.confirmed=true;if(!WORK_HUB_TASKS.some(task=>task.sourceMeetingId===id&&(task.sourceActionId===item.id||task.title===item.title)))WORK_HUB_TASKS.push({id:'task-'+Date.now()+'-'+item.id,title:item.title,ownerAccountId:workHubState.currentAccountId,customerId:meeting.customerId,projectId:meeting.projectId,status:'pending',sourceMeetingId:id,sourceActionId:item.id,action:item.title,expectedOutcome:item.expectedOutcome||'',dueAt:item.dueAt||'',evidenceTimestamp:item.evidenceTimestamp||'',deliverableType:'ppt'});});renderWorkHub();toast('所选行动项已加入工作台待办','ok');}
+function confirmMeetingActionItems(id){const meeting=WORK_HUB_MEETINGS.find(x=>x.id===id);if(!canReadMeeting(meeting)||!meetingAccess('上传资料'))return;const canCreateTask=!meeting.projectId||(meetingProjectsEnabled()&&meetingGrant('write'));const selected=new Set([...document.querySelectorAll('[data-meeting-action]:checked')].map(input=>input.dataset.meetingAction));meeting.actionItems.filter(item=>selected.has(item.id)).forEach(item=>{item.confirmed=true;if(canCreateTask&&!WORK_HUB_TASKS.some(task=>task.sourceMeetingId===id&&(task.sourceActionId===item.id||task.title===item.title)))WORK_HUB_TASKS.push({id:'task-'+Date.now()+'-'+item.id,title:item.title,ownerAccountId:workHubState.currentAccountId,customerId:meeting.customerId,projectId:meeting.projectId,status:'pending',sourceMeetingId:id,sourceActionId:item.id,action:item.title,expectedOutcome:item.expectedOutcome||'',dueAt:item.dueAt||'',evidenceTimestamp:item.evidenceTimestamp||'',deliverableType:'ppt'});});saveMeetingRecord(meeting);renderWorkHub();toast(canCreateTask?'所选行动项已加入工作台待办':'行动项已保存在会议纪要中','ok');}
 function generateCustomerFollowupScript(){const h=document.querySelector('#customer-followup-assistant');if(h)h.insertAdjacentHTML('beforeend','<div class="card pad" data-followup-candidate><b>候选话术（模拟生成）</b><p>周总，基于本次会议，我们建议先确认增长方案评审节点，再补充预算与交付范围。</p><div class="rowact"><button class="btn sm" data-act="copy-followup">复制话术</button><button class="btn sm pri" data-act="adopt-followup">采用并创建待办</button><button class="btn sm" data-act="mark-followup-sent">标记已人工发送</button></div></div>');}
 function adoptCustomerFollowupScript(){const cid=workHubState.selectedCustomerId;if(!WORK_HUB_TASKS.some(x=>x.title==='跟进客户话术'&&x.customerId===cid))WORK_HUB_TASKS.push({id:'task-followup-'+Date.now(),title:'跟进客户话术',ownerAccountId:workHubState.currentAccountId,customerId:cid,status:'pending',deliverableType:null});renderWorkTaskCenter();toast('已采用话术并创建人工跟进待办','ok');}
 function markCustomerFollowupSent(){document.querySelector('[data-followup-candidate]')?.insertAdjacentHTML('beforeend','<span class="bdg ok">已人工发送</span>');toast('已记录人工发送结果（原型演示）','ok');}
@@ -4898,7 +4921,12 @@ document.addEventListener('click',e=>{
     case 'gantt-project-detail':closeModal();openWorkProject(el.dataset.projectId);break;
     case 'gantt-project-tasks':closeModal();openProjectTaskList(el.dataset.projectId);break;
     case 'open-project-meeting':openProjectMeeting(el.dataset.meetingId,el.dataset.projectId);break;
-    case 'confirm-meeting-project-link':confirmMeetingProjectLink(el.dataset.meetingId,el.dataset.projectId);break;
+    case 'confirm-meeting-project-link':confirmMeetingProjectLink(el.dataset.meetingId,el.dataset.projectId);openEnterpriseMeetingDetail(el.dataset.meetingId);break;
+    case 'choose-meeting-project':{
+      const projectId=el.parentElement.querySelector('select').value;
+      if(!projectId){toast('请选择关联项目','warn');break;}
+      confirmMeetingProjectLink(el.dataset.meetingId,projectId);openEnterpriseMeetingDetail(el.dataset.meetingId);break;
+    }
     case 'return-to-meeting-project':returnToMeetingProject(el.dataset.projectId);break;
     case 'return-work-project-list':returnFromWorkProjectDetail();break;
     case 'create-work-project':openCreateWorkProject();break;
@@ -5881,7 +5909,7 @@ function submitProjectMaterialUpload(projectId){
 function renderProjectMaterials(project){
   const typeFilter=workHubState.projectMaterialTypeFilter||'all',statusFilter=workHubState.projectMaterialStatusFilter||'all';
   const meetingFiles=window.projectAgentPilotView?.projectMeetingMaterials(project.id)||[];
-  const rows=[...meetingFiles,...visibleProjectMaterials(project.id)].filter(item=>(typeFilter==='all'||item.sourceType===typeFilter)&&(statusFilter==='all'||item.status===statusFilter));
+  const rows=[...meetingFiles,...visibleProjectMaterials(project.id)].filter(item=>item.sourceType!=='meeting'||meetingProjectsEnabled()).filter(item=>(typeFilter==='all'||item.sourceType===typeFilter)&&(statusFilter==='all'||item.status===statusFilter));
   const option=(value,label,current)=>'<option value="'+value+'" '+(value===current?'selected':'')+'>'+label+'</option>';
   const toolbar='<div class="workspace-toolbar"><select class="inp" onchange="setProjectMaterialFilter(\'type\',this.value)">'+option('all','全部类型',typeFilter)+option('document','文档',typeFilter)+option('ppt','PPT',typeFilter)+option('chat','聊天记录',typeFilter)+option('meeting','会议',typeFilter)+'</select><select class="inp" onchange="setProjectMaterialFilter(\'status\',this.value)">'+option('all','全部状态',statusFilter)+option('processing','上传中',statusFilter)+option('ready','已完成',statusFilter)+option('failed','处理失败',statusFilter)+'</select></div>';
   return toolbar+(rows.length?rows.map(material=>'<article class="project-material-row" data-material-id="'+safeText(material.id)+'"><div><b>'+safeText(material.title)+'</b><small>'+safeText(material.pilotMeeting?'录音与纪要':({meeting:'会议',ppt:'演示文稿',document:'文档',chat:'聊天记录',image:'图片',other:'其他'})[material.sourceType]||'资料')+' · '+safeText(material.updatedAt)+'</small>'+(material.contextCandidate?'<small>项目理解候选 · '+safeText(material.contextCandidate.status)+'</small>':'')+(material.errorReason?'<small class="danger">失败原因 · '+safeText(material.errorReason)+'</small>':'')+'</div><span class="bdg">'+(material.pilotMeeting?'已归档':projectMaterialStatusLabel(material))+'</span>'+(material.pilotMeeting?'<div class="rowact"><button class="btn sm" type="button" data-pa="desk-meeting" data-ref="'+safeText(material.sourceId)+'">查看会议资料</button></div>':renderProjectMaterialActions(material))+'</article>').join(''):'<div class="card pad">当前筛选下暂无可见项目资料。</div>');
@@ -5898,14 +5926,17 @@ function openProjectMaterialSource(materialId){
   const owner=AI_HUOKE_MEMBERS.find(item=>item.accountId===material.ownerAccountId);
   modal('资料来源 · '+safeText(material.title),'<dl class="drawer-kv"><dt>来源类型</dt><dd>'+safeText(({meeting:'会议',ppt:'演示文稿',document:'文档',chat:'聊天记录',image:'图片',other:'其他'})[material.sourceType]||'资料')+'</dd><dt>来源 ID</dt><dd>'+safeText(material.sourceId)+'</dd><dt>上传账号</dt><dd>'+safeText(owner?.name||material.ownerAccountId)+'</dd><dt>查看范围</dt><dd>'+safeText(projectMaterialVisibilityLabel(material))+'</dd><dt>更新时间</dt><dd>'+safeText(material.updatedAt)+'</dd></dl><div class="note">原型演示 · 保留来源归属和审计信息，不读取真实文件。</div>','返回项目',closeModal,true);
 }
-function openWorkMeetingUpload(){if(!hasSystemAction('knowledge','上传资料')){toast('当前账号没有会议纪要上传权限','warn');return;}modal('上传会议音频 / 视频','<div class="field"><label>会议文件</label><input id="workMeetingUploadDialog" type="file" class="inp" accept="audio/*,video/*"></div><div class="field"><label>关联项目（可选）</label><select class="inp" id="workMeetingProject"><option value="">暂不选择，由 AI 推荐</option>'+WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject).map(project=>'<option value="'+project.id+'">'+safeText(project.name)+'</option>').join('')+'</select></div><div class="note">原型演示 · AI 推荐需人工确认。</div>','开始生成纪要',()=>{const file=$('#workMeetingUploadDialog')?.files?.[0];if(!file){toast('请选择会议音频或视频','warn');return;}const projectId=$('#workMeetingProject')?.value||null;closeModal();submitWorkMeetingUpload(file,{projectId,visibility:projectId?'project':'private'});},true);}
-function recommendMeetingProject(meeting){const visible=WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject),name=(meeting?.name||'').toLowerCase();const customerMatch=visible.find(project=>project.customerId&&project.customerId===meeting?.customerId);const titleMatch=visible.find(project=>{const customer=WORK_HUB_CUSTOMERS.find(item=>item.id===project.customerId),customerName=(customer?.name||'').toLowerCase(),key=project.name.replace(/项目|经营诊断/g,'').toLowerCase();return customerName&&name.includes(customerName)||key&&name.includes(key);});return customerMatch||titleMatch||(visible.length===1?visible[0]:null);}
-function ensureMeetingProjectMaterialLink(meeting){if(!meeting?.projectId||WORK_HUB_PROJECT_MATERIALS.some(item=>item.sourceType==='meeting'&&item.sourceId===meeting.id&&item.projectId===meeting.projectId))return;const project=WORK_HUB_PROJECTS.find(item=>item.id===meeting.projectId);if(!project||!canCurrentAccountAccessProject(project))return;WORK_HUB_PROJECT_MATERIALS.unshift({id:'material-'+meeting.id,tenantId:project.tenantId,projectId:project.id,sourceType:'meeting',sourceId:meeting.id,title:meeting.name,visibility:['private','selected_members'].includes(meeting.visibility)?meeting.visibility:'project',selectedMemberIds:meeting.selectedMemberIds||[],ownerAccountId:meeting.ownerAccountId,status:meeting.stage==='ready'?'ready':'processing',sourceAvailable:true,updatedAt:'刚刚'});}
-function confirmMeetingProjectLink(meetingId,projectId){const meeting=WORK_HUB_MEETINGS.find(item=>item.id===meetingId),project=WORK_HUB_PROJECTS.find(item=>item.id===projectId);if(!meeting||!project||!canCurrentAccountSeeWorkItem(meeting)||!canCurrentAccountAccessProject(project)){toast('当前账号无法完成该项目关联','warn');return;}meeting.projectId=projectId;meeting.projectLinkStatus='linked';meeting.recommendedProjectId=null;meeting.visibility='project';meeting.selectedMemberIds=[];ensureMeetingProjectMaterialLink(meeting);renderWorkHub();toast('会议纪要已同步到 '+project.name,'ok');}
-function renderMeetingProjectLink(meeting){if(meeting.projectLinkStatus==='linked'&&meeting.projectId){const project=WORK_HUB_PROJECTS.find(item=>item.id===meeting.projectId);return project&&canCurrentAccountAccessProject(project)?'<div class="meeting-project-link"><span>已关联 '+safeText(project.name)+'</span><button class="btn sm" data-act="return-to-meeting-project" data-project-id="'+project.id+'">返回项目</button></div>':'';}if(meeting.projectLinkStatus==='recommended'&&meeting.recommendedProjectId){const project=WORK_HUB_PROJECTS.find(item=>item.id===meeting.recommendedProjectId);return project&&canCurrentAccountAccessProject(project)?'<div class="meeting-project-link"><span>AI 推荐项目 · '+safeText(project.name)+'（待确认）</span><button class="btn sm pri" data-act="confirm-meeting-project-link" data-meeting-id="'+meeting.id+'" data-project-id="'+project.id+'">确认关联</button></div>':'';}return '<div class="meeting-project-link">项目待关联</div>';}
-function openProjectMeeting(meetingId,projectId){const meeting=WORK_HUB_MEETINGS.find(item=>item.id===meetingId),project=WORK_HUB_PROJECTS.find(item=>item.id===projectId);if(!hasSystemAction('knowledge','查看')||!meeting||!project||!canCurrentAccountSeeWorkItem(meeting)||!canCurrentAccountAccessProject(project)){toast('当前账号无权打开该会议纪要','warn');return;}workHubState.meetingReturnProjectId=projectId;openEnterpriseMeetingDetail(meetingId);}
-function returnToMeetingProject(projectId){closeModal();openWorkProject(projectId,'meetings');}
+function openWorkMeetingUpload(){if(!meetingAccess('上传资料')){toast('当前账号没有会议纪要上传权限','warn');return;}modal('上传会议音频 / 视频','<div class="field"><label>会议文件</label><input id="workMeetingUploadDialog" type="file" class="inp" accept="audio/*,video/*"></div>' + (meetingProjectsEnabled()?'<div class="field"><label>关联项目（可选）</label><select class="inp" id="workMeetingProject"><option value="">暂不选择，由 AI 推荐</option>'+WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject).map(project=>'<option value="'+project.id+'">'+safeText(project.name)+'</option>').join('')+'</select></div>':''),'开始生成纪要',()=>{const file=$('#workMeetingUploadDialog')?.files?.[0];if(!file){toast('请选择会议音频或视频','warn');return;}const projectId=$('#workMeetingProject')?.value||null;closeModal();submitWorkMeetingUpload(file,{projectId,visibility:projectId?'project':'private'});},true);}
+function recommendMeetingProject(meeting){if(!meetingProjectsEnabled())return null;const visible=WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject),name=(meeting?.name||'').toLowerCase();const customerMatch=visible.find(project=>project.customerId&&project.customerId===meeting?.customerId);const titleMatch=visible.find(project=>{const customer=WORK_HUB_CUSTOMERS.find(item=>item.id===project.customerId),customerName=(customer?.name||'').toLowerCase(),key=project.name.replace(/项目|经营诊断/g,'').toLowerCase();return customerName&&name.includes(customerName)||key&&name.includes(key);});return customerMatch||titleMatch||(visible.length===1?visible[0]:null);}
+function ensureMeetingProjectMaterialLink(meeting){if(!meetingProjectsEnabled()||!meeting?.projectId||WORK_HUB_PROJECT_MATERIALS.some(item=>item.sourceType==='meeting'&&item.sourceId===meeting.id&&item.projectId===meeting.projectId))return;const project=WORK_HUB_PROJECTS.find(item=>item.id===meeting.projectId);if(!project||!canCurrentAccountAccessProject(project))return;WORK_HUB_PROJECT_MATERIALS.unshift({id:'material-'+meeting.id,tenantId:project.tenantId,projectId:project.id,sourceType:'meeting',sourceId:meeting.id,title:meeting.name,visibility:['private','selected_members'].includes(meeting.visibility)?meeting.visibility:'project',selectedMemberIds:meeting.selectedMemberIds||[],ownerAccountId:meeting.ownerAccountId,status:meeting.stage==='ready'?'ready':'processing',sourceAvailable:true,updatedAt:'刚刚'});}
+function confirmMeetingProjectLink(meetingId,projectId){const meeting=WORK_HUB_MEETINGS.find(item=>item.id===meetingId),project=WORK_HUB_PROJECTS.find(item=>item.id===projectId);if(!meetingProjectsEnabled()||!meetingAccess('上传资料')||!meeting||!project||(meeting.projectId&&meeting.projectId!==projectId)||!canCurrentAccountSeeWorkItem(meeting)||!canCurrentAccountAccessProject(project)){toast('当前账号无法完成该项目关联','warn');return;}meeting.projectId=projectId;meeting.projectLinkStatus='linked';meeting.recommendedProjectId=null;ensureMeetingProjectMaterialLink(meeting);saveMeetingRecord(meeting);renderWorkHub();toast('会议纪要已同步到 '+project.name,'ok');}
+function renderMeetingProjectLink(meeting){if(!meetingProjectsEnabled())return '';if(meeting.projectLinkStatus==='linked'&&meeting.projectId){const project=WORK_HUB_PROJECTS.find(item=>item.id===meeting.projectId);return project&&canCurrentAccountAccessProject(project)?'<div class="meeting-project-link"><span>已关联 '+safeText(project.name)+'</span><button class="btn sm" data-act="return-to-meeting-project" data-project-id="'+project.id+'">返回项目</button></div>':'';}if(meeting.projectLinkStatus==='recommended'&&meeting.recommendedProjectId){const project=WORK_HUB_PROJECTS.find(item=>item.id===meeting.recommendedProjectId);return project&&canCurrentAccountAccessProject(project)?'<div class="meeting-project-link"><span>AI 推荐项目 · '+safeText(project.name)+'（待确认）</span><button class="btn sm pri" data-act="confirm-meeting-project-link" data-meeting-id="'+meeting.id+'" data-project-id="'+project.id+'">确认关联</button></div>':'';}const choices=WORK_HUB_PROJECTS.filter(canCurrentAccountAccessProject);
+  if(!choices.length||!meetingAccess('上传资料'))return '';
+  return '<div class="meeting-project-link"><select class="inp" aria-label="选择关联项目"><option value="">选择项目</option>'+choices.map(p=>'<option value="'+safeText(p.id)+'">'+safeText(p.name)+'</option>').join('')+'</select><button class="btn sm" data-act="choose-meeting-project" data-meeting-id="'+safeText(meeting.id)+'">关联项目</button></div>';}
+function openProjectMeeting(meetingId,projectId){const meeting=WORK_HUB_MEETINGS.find(item=>item.id===meetingId),project=WORK_HUB_PROJECTS.find(item=>item.id===projectId);if(!meetingProjectsEnabled()||!meeting||meeting.projectId!==projectId||!project||!canCurrentAccountSeeWorkItem(meeting)||!canCurrentAccountAccessProject(project)){toast('当前账号无权打开该会议纪要','warn');return;}workHubState.meetingReturnProjectId=projectId;openEnterpriseMeetingDetail(meetingId);}
+function returnToMeetingProject(projectId){if(!meetingProjectsEnabled())return;closeModal();openWorkProject(projectId,'meetings');}
 function renderProjectMeetings(project){
+  if(!meetingProjectsEnabled())return '';
   const meetings=WORK_HUB_MEETINGS.filter(item=>item.projectId===project.id&&canCurrentAccountSeeWorkItem(item))
     .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   const [latest,...earlier]=meetings;
@@ -6218,11 +6249,16 @@ function openWorkTaskDeliverable(id){
 }
 function renderWorkMeetingList(){
   const host=$('#enterpriseMemoryList');if(!host)return;
+  const tools=host.parentElement.querySelector('.customer-list-tools');
+  tools.hidden=!meetingAccess();tools.querySelector('[data-act="open-work-meeting-upload"]').hidden=!meetingAccess('上传资料');
+  if(!meetingAccess()){host.innerHTML='<div class="card pad">会议纪要暂不可用，请联系企业管理员。</div>';return;}
+  const showProjects=meetingProjectsEnabled();
   const query=($('#meetingSearch')?.value||'').trim().toLocaleLowerCase(),status=$('#meetingStatusFilter')?.value||'';
   const meetings=WORK_HUB_MEETINGS.filter(canCurrentAccountSeeWorkItem).filter(item=>(!query||item.name.toLocaleLowerCase().includes(query))&&(!status||(status==='processing'?!['ready','failed'].includes(item.stage):item.stage===status)));
-  host.innerHTML='<div class="card customer-list-table-wrap"><table class="customer-list-table meeting-list-table responsive-records"><thead><tr><th>会议名称</th><th>类型</th><th>时长</th><th>关联项目</th><th>可见范围</th><th>处理状态</th><th>操作</th></tr></thead><tbody>'+meetings.map(item=>{const project=WORK_HUB_PROJECTS.find(project=>project.id===item.projectId&&canCurrentAccountAccessProject(project));return '<tr data-meeting-id="'+item.id+'"><td><b>'+safeText(item.name)+'</b></td><td>'+(item.mediaType==='video'?'视频':'音频')+'</td><td>'+safeText(item.duration||'待识别')+'</td><td>'+safeText(project?.name||'未关联')+'</td><td>'+({private:'仅自己',project:'项目成员',selected_members:'指定成员',enterprise:'企业可见'}[item.visibility]||'按权限')+'</td><td><span class="bdg '+(item.stage==='ready'?'ok':item.stage==='failed'?'dng':'brd')+'">'+meetingStageLabel(item.stage)+'</span>'+(item.segmentProgress&&item.stage!=='ready'?'<small>已完成 '+item.segmentProgress.completed+'/'+item.segmentProgress.total+' 段</small>':'')+'</td><td class="rowact">'+(item.stage==='failed'?'<button class="btn sm" data-act="retry-work-meeting" data-meeting-id="'+item.id+'">重试解析</button>':'<button class="btn sm" data-act="open-enterprise-meeting-detail" data-meeting-id="'+item.id+'" '+(item.stage==='ready'?'':'disabled')+'>'+(item.stage==='ready'?'查看纪要':'生成中')+'</button>')+'</td></tr>';}).join('')+(!meetings.length?'<tr><td colspan="7"><div class="empty"><b>没有匹配的会议</b><span>调整搜索或状态筛选，或上传会议音视频。</span></div></td></tr>':'')+'</tbody></table></div>';
+  host.innerHTML='<div class="card customer-list-table-wrap"><table class="customer-list-table meeting-list-table responsive-records"><thead><tr><th>会议名称</th><th>类型</th><th>时长</th>'+(showProjects?'<th>关联项目</th>':'')+'<th>可见范围</th><th>处理状态</th><th>操作</th></tr></thead><tbody>'+meetings.map(item=>{const project=WORK_HUB_PROJECTS.find(project=>project.id===item.projectId&&canCurrentAccountAccessProject(project));return '<tr data-meeting-id="'+item.id+'"><td><b>'+safeText(item.name)+'</b></td><td>'+(item.mediaType==='video'?'视频':'音频')+'</td><td>'+safeText(item.duration||'待识别')+'</td>'+(showProjects?'<td>'+safeText(project?.name||'未关联')+'</td>':'')+'<td>'+({private:'仅自己',project:'项目成员',selected_members:'指定成员',enterprise:'企业可见'}[item.visibility]||'按权限')+'</td><td><span class="bdg '+(item.stage==='ready'?'ok':item.stage==='failed'?'dng':'brd')+'">'+meetingStageLabel(item.stage)+'</span>'+(item.segmentProgress&&item.stage!=='ready'?'<small>已完成 '+item.segmentProgress.completed+'/'+item.segmentProgress.total+' 段</small>':'')+'</td><td class="rowact">'+(item.stage==='failed'?'<button class="btn sm" data-act="retry-work-meeting" data-meeting-id="'+item.id+'">重试解析</button>':'<button class="btn sm" data-act="open-enterprise-meeting-detail" data-meeting-id="'+item.id+'" '+(item.stage==='ready'?'':'disabled')+'>'+(item.stage==='ready'?'查看纪要':'生成中')+'</button>')+'</td></tr>';}).join('')+(!meetings.length?'<tr><td colspan="'+(showProjects?7:6)+'"><div class="empty"><b>没有匹配的会议</b><span>调整搜索或状态筛选，或上传会议音视频。</span></div></td></tr>':'')+'</tbody></table></div>';
 }
 restoreProjectWorkspaces();
+restoreMeetingRecords();
 function renderWorkHub(){
   renderWorkTaskCenter();
   window.projectAgentPilotView.desktopEntry();
@@ -6350,12 +6386,19 @@ if(meetingMinutesPanel&&!meetingMinutesPanel.querySelector('[data-meeting-bounda
     notify: (message, tone = 'warn') => toast(message, tone),
     loginOverlay: () => { $('#login').style.display='none'; document.body.classList.remove('login-active'); },
   });
+  window.addEventListener('storage',event=>{
+    if(event.key!==projectGrant.prefix+projectGrant.pilot)return;
+    if(document.querySelector('#modal.meeting-detail-modal')||document.querySelector('#workMeetingUploadDialog'))closeModal();
+    renderWorkHub();
+  });
   const pilotRoute = new URLSearchParams(location.search).get('review');
+  if(pilotRoute==='kb-memory'){reviewState('home');go('kb');showKbTab('memory');}
   if (pilotRoute?.startsWith('project-agent-') && !projectGrant.allows(projectGrant.pilot,'base')) {
     const message = document.createElement('main');
     message.setAttribute('role','status');
     message.style.cssText = 'max-width:540px;margin:15vh auto;padding:32px;background:white;border:1px solid #dce2e8;border-radius:14px';
     message.innerHTML = '<h1>项目管理暂不可用</h1><p>请联系企业管理员确认账号状态和项目管理开通范围。</p>';
+    if(meetingAccess())message.insertAdjacentHTML('beforeend','<a class="btn" href="?review=kb-memory">进入会议纪要</a>');
     document.body.replaceChildren(message);
     return;
   }

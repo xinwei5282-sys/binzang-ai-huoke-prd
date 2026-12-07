@@ -8,7 +8,9 @@ test('PC shell keeps its established layout tokens', () => {
   for (const token of ['--sidebar-w:228px', '--topbar-h:56px', '--page-pad:28px', '--panel-radius:6px', '--control-h:36px', '--row-h:44px']) assert.ok(html.includes(token), `missing ${token}`);
   assert.doesNotMatch(html, /(?:html|body|\.app)\{[^}]*min-width:\s*1024px/);
   assert.match(html, /@media\(max-width:560px\)[\s\S]*min-height:44px/);
-  assert.match(html, /PingFang SC.*HarmonyOS Sans SC.*Microsoft YaHei/);
+  assert.match(html, /href="assets\/shared-typography\.css"/);
+  const typography = readFileSync(new URL('../assets/shared-typography.css', import.meta.url), 'utf8');
+  assert.match(typography, /PingFang SC.*HarmonyOS Sans SC.*Microsoft YaHei/);
 });
 
 test('navigation is grouped into seven customer outcomes', () => {

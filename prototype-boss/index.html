@@ -18,14 +18,15 @@
   --ok:oklch(0.6 0.09 155);--ok-sft:oklch(0.95 0.03 155);
   --warn:oklch(0.7 0.13 65);--warn-sft:oklch(0.955 0.045 72);
   --danger:oklch(0.58 0.15 25);--danger-sft:oklch(0.955 0.035 28);
-  --r:12px;
+  --r:6px;
+  --control-font:14px;--label-font:12px;--control-height:36px;--control-radius:4px;--page-font:24px;--section-font:18px;--body-leading:1.55;
   --sh-1:0 1px 2px oklch(0.4 0.03 220 /.06),0 1px 3px oklch(0.4 0.03 220 /.05);
   --sh-2:0 4px 14px oklch(0.4 0.03 220 /.08),0 1px 3px oklch(0.4 0.03 220 /.05);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-font-smoothing:antialiased}
-body{font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
-.num,.num-c{font-family:"Sora",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{font-family:var(--ui-font);background:var(--bg);color:var(--ink);font-size:var(--control-font);line-height:var(--body-leading)}
+.num,.num-c{font-family:var(--ui-numeric-font);font-variant-numeric:tabular-nums}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px}
 .app{display:grid;grid-template-columns:228px 1fr;min-height:100vh}
 .rail{background:var(--rail);color:var(--rail-tx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
@@ -52,8 +53,8 @@ body{font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,s
 .page.show{display:block}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .lead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
-.lead .t{font-size:20px;font-weight:600;letter-spacing:.2px}.lead .s{color:var(--ink-3);font-size:13px;margin-top:3px}
-.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;transition:.15s;font-family:inherit}
+.lead .t{font-size:var(--page-font);font-weight:600;letter-spacing:.2px}.lead .s{color:var(--ink-2);font-size:var(--control-font);margin-top:3px}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:6px 14px;min-height:var(--control-height);border-radius:var(--control-radius);font-size:var(--control-font);font-weight:500;cursor:pointer;transition:.15s;font-family:inherit}
 .btn:hover{border-color:var(--ink-3);background:var(--surface-2)}
 .btn:active{transform:scale(.97)}
 .btn svg{width:15px;height:15px;stroke-width:1.8}
@@ -61,11 +62,11 @@ body{font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,s
 .btn.pri:hover{filter:brightness(1.06)}
 .btn.gho{background:transparent;border-color:transparent;color:var(--ink-2)}.btn.gho:hover{background:var(--surface-2);color:var(--ink)}
 .btn.dng{color:var(--danger);border-color:var(--danger-sft)}.btn.dng:hover{background:var(--danger-sft);border-color:var(--danger)}
-.btn.sm{padding:5px 10px;font-size:12px}
+.btn.sm{padding:5px 10px;font-size:var(--label-font)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1)}
 .card.pad{padding:18px 20px}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.head h3{font-size:14.5px;font-weight:600}.head .more{margin-left:auto;font-size:12.5px;color:var(--brand-d);cursor:pointer}
+.head h3{font-size:var(--section-font);font-weight:600}.head .more{margin-left:auto;font-size:12.5px;color:var(--brand-d);cursor:pointer}
 .bdg{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:500;line-height:1.7}
 .bdg::before{content:"";width:6px;height:6px;border-radius:50%}
 .bdg.np::before{display:none}.bdg.np{padding:2px 8px}
@@ -75,17 +76,19 @@ body{font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,s
 .bdg.mut{background:var(--surface-2);color:var(--ink-3)}.bdg.mut::before{background:var(--ink-3)}
 .bdg.brd{background:var(--brand-sft);color:var(--brand-d)}.bdg.brd::before{background:var(--brand)}
 table{width:100%;border-collapse:collapse}
-thead th{text-align:left;font-size:11.5px;letter-spacing:.5px;color:var(--ink-3);font-weight:500;padding:11px 14px;border-bottom:1px solid var(--line);text-transform:uppercase}
-tbody td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+thead th{text-align:left;font-size:var(--label-font);letter-spacing:.5px;color:var(--ink-3);font-weight:500;padding:11px 14px;border-bottom:1px solid var(--line);text-transform:uppercase}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line);font-size:var(--control-font);vertical-align:middle}
 tbody tr:last-child td{border-bottom:none}tbody tr:hover{background:var(--surface-2)}
-.tt{font-weight:500;color:var(--ink)}.tm{color:var(--ink-3);font-size:12px}
+.tt{font-weight:500;color:var(--ink)}.tm{color:var(--ink-2);font-size:var(--label-font)}
 .rowact{text-align:right;white-space:nowrap}
 .rowact .btn{display:inline-flex;vertical-align:middle}.rowact .btn+.btn{margin-left:5px}
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .toolbar select,.toolbar input{width:auto}
-.field{margin-bottom:16px}.field label{display:block;font-size:12.5px;font-weight:500;color:var(--ink-2);margin-bottom:7px}.field label .req{color:var(--danger)}
-.inp,textarea,select{width:100%;border:1px solid var(--line-2);border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--surface)}
+.field{margin-bottom:16px}.field label{display:block;font-size:var(--label-font);font-weight:400;color:var(--ink-2);margin-bottom:7px}.field label .req{color:var(--danger)}
+.inp,textarea,select{width:100%;border:1px solid var(--line-2);border-radius:var(--control-radius);padding:0 12px;min-height:var(--control-height);font-size:var(--control-font);font-family:inherit;color:var(--ink);background:var(--surface)}
 textarea{resize:vertical;line-height:1.6}
+textarea{padding-block:8px}
+select option{font-size:inherit}
 .inp:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-sft)}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .note{font-size:12px;color:var(--ink-3);margin-top:10px;display:flex;gap:6px;align-items:flex-start}.note svg{width:14px;height:14px;flex:none;margin-top:1px}
@@ -109,10 +112,10 @@ textarea{resize:vertical;line-height:1.6}
 .login .lsub{color:var(--ink-3);font-size:13px;margin:8px 0 26px}
 .login .lrow{display:flex;align-items:center;justify-content:space-between;margin:2px 0 22px;font-size:12.5px}
 .login .lcheck{display:flex;align-items:center;gap:7px;color:var(--ink-2);cursor:pointer}
-.login .lbtn{width:100%;justify-content:center;padding:11px;font-size:14px}
+.login .lbtn{width:100%;justify-content:center;padding:11px;font-size:var(--control-font)}
 .login .lnote{text-align:center;color:var(--ink-3);font-size:12px;margin-top:18px}
-.mini{color:var(--ink-3);font-size:12px}
-@media(max-width:760px){.login{grid-template-columns:1fr}.login .lpanel{display:none}}
+.mini{color:var(--ink-2);font-size:var(--label-font)}
+
 .toast-wrap{position:fixed;top:18px;right:18px;z-index:120;display:flex;flex-direction:column;gap:10px}
 .toast{background:var(--ink);color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;box-shadow:var(--sh-2);display:flex;align-items:center;gap:9px;max-width:340px;animation:tin .3s cubic-bezier(.2,.7,.2,1)}
 .toast svg{width:16px;height:16px;flex:none}
@@ -120,33 +123,21 @@ textarea{resize:vertical;line-height:1.6}
 @keyframes tin{from{opacity:0;transform:translateX(24px)}to{opacity:1}}
 .mask{position:fixed;inset:0;background:oklch(0.2 0.02 220 /.45);z-index:100;display:none;place-items:center;backdrop-filter:blur(2px)}
 .mask.show{display:grid}
-.modal{background:var(--surface);border-radius:16px;width:460px;max-width:92vw;box-shadow:var(--sh-2);overflow:hidden;animation:in .25s}
+.modal{background:var(--surface);border-radius:8px;width:460px;max-width:92vw;box-shadow:var(--sh-2);overflow:hidden;animation:in .25s}
 .modal.wide{width:600px}
-.modal h4{padding:18px 20px;font-size:15px;border-bottom:1px solid var(--line)}
+.modal h4{padding:18px 20px;font-size:var(--section-font);border-bottom:1px solid var(--line)}
 .modal .mb{padding:18px 20px;max-height:70vh;overflow:auto}.modal .mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;background:var(--surface-2)}
 .ovl{position:fixed;inset:0;z-index:110;background:oklch(1 0 0 /.62);backdrop-filter:blur(3px);display:none;flex-direction:column;align-items:center;justify-content:center}
 .ovl.show{display:flex}
 .spin{width:40px;height:40px;border:3px solid var(--brand-sft);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .ovl .ot{margin-top:15px;font-size:13.5px;color:var(--ink-2)}
-.navtog{display:none}
-@media(max-width:880px){
-  .app{grid-template-columns:1fr}
-  .rail{position:fixed;left:0;top:0;width:228px;z-index:90;transform:translateX(-100%);transition:transform .25s ease;box-shadow:var(--sh-2)}
-  .rail.open{transform:none}
-  .navmask{position:fixed;inset:0;background:oklch(0.2 0.02 220/.4);z-index:80;display:none}
-  .navmask.show{display:block}
-  .navtog{display:inline-flex!important}
-  .top{padding:0 14px}.top .crumb{display:none}
-  .page{padding:18px 14px 48px}
-  .lead{flex-wrap:wrap;align-items:flex-start}
-  .split{grid-template-columns:1fr}
-  .card>table,.card.pad>table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-  .toolbar input,.toolbar select{flex:1 1 auto;min-width:120px}
-}
+
+
 </style>
-<style>.pg-option{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer}.pg-option input{accent-color:var(--brand);margin-top:4px}.pg-option small{display:block;color:var(--ink-3);margin-top:3px}.pg-links{display:flex;gap:18px;margin:12px 0}.pg-links a{color:var(--brand)}#pgState{margin:10px 0}</style><link rel="stylesheet" href="platform.css"></head>
-<body>
+<style>.pg-option{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer}.pg-option input{accent-color:var(--brand);margin-top:4px}.pg-option small{display:block;color:var(--ink-3);margin-top:3px}.pg-links{display:flex;gap:18px;margin:12px 0}.pg-links a{color:var(--brand)}#pgState{margin:10px 0}</style><link rel="stylesheet" href="platform.css"><link rel="stylesheet" href="shared-select.css"><link rel="stylesheet" href="shared-typography.css"></head>
+<body class="ops-console">
+<main class="desktop-notice"><h1>请在电脑上打开运营后台</h1><p>使用桌面浏览器访问当前地址。</p></main>
 <!-- LOGIN -->
 <div class="login" id="login">
   <div class="lpanel">
@@ -188,7 +179,6 @@ textarea{resize:vertical;line-height:1.6}
 
   <div class="main">
     <header class="top">
-      <button class="btn gho navtog" aria-label="打开导航" data-act="navtog" style="padding:6px 9px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <h1 id="ptitle">账号开通</h1><span class="crumb" id="pcrumb">客户租户</span><span class="spacer"></span>
       <span class="env-label"><i></i>本地演示环境</span>
     </header>
@@ -201,7 +191,7 @@ textarea{resize:vertical;line-height:1.6}
 <section class="page ops-page" data-p="audit"></section>
     <!-- ===================== 账号开通 ===================== -->
     <section class="page show" data-p="tenants">
-      <div class="lead"><div><div class="t">账号开通</div><div class="s">商家端无自助注册 · 客户由这里开公司账号、配套餐、建管理员</div></div>
+      <div class="lead"><div><div class="t">账号开通</div><div class="s">选择商家所属行业，按客户需要配置开通功能。</div></div>
         <button class="btn pri" data-act="new-tenant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>开通新公司</button></div>
       <div class="card pad">
         <div class="toolbar">
@@ -219,7 +209,7 @@ textarea{resize:vertical;line-height:1.6}
           <tr><td><b class="tt">归园殡仪</b><div class="tm">宁德 · 已到期未续</div></td><td><span class="bdg mut np">标准版</span></td><td><span class="bdg dng np">已到期</span></td><td class="num-c">2</td><td class="tm num-c">130****7765</td><td class="tm num-c">2026-06-01</td><td class="rowact"><button class="btn sm" data-act="toast" data-msg="已发起续期，套餐已重新激活" data-type="ok">续期</button></td></tr>
         </tbody></table>
       </div>
-      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>「开通公司」= 建公司账号 + 选套餐 + 建管理员账号并下发登录凭证；商家端凭此登录，无自助注册。</span></div>
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>开户时载入所选行业的推荐功能。确认后，可在商家档案核对已开通的功能和行业包版本。</span></div>
     </section>
 
     <!-- ===================== 套餐配置 ===================== -->
@@ -332,7 +322,6 @@ textarea{resize:vertical;line-height:1.6}
   </div>
 </div>
 
-<div class="navmask" data-act="navtog"></div>
 <div class="toast-wrap" id="toasts"></div>
 <div class="mask" id="mask"><div class="modal" id="modal"></div></div>
 <div class="ovl" id="ovl"><div class="spin"></div><div class="ot" id="ovlTxt">处理中…</div></div>
@@ -348,7 +337,6 @@ function go(v){
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   $$('.page').forEach(p=>p.classList.toggle('show',p.dataset.p===v));
   if(titles[v]){$('#ptitle').textContent=titles[v][0];$('#pcrumb').textContent=titles[v][1];}
-  const r=$('.rail');if(r)r.classList.remove('open');const m=$('.navmask');if(m)m.classList.remove('show');
   window.scrollTo(0,0);
 }
 $$('#nav a').forEach(a=>a.addEventListener('click',()=>go(a.dataset.v)));
@@ -423,32 +411,10 @@ document.addEventListener('click',e=>{
           if(tn){tr.querySelector('.mc-src').innerHTML='<span class="bdg brd np">自定义</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">编辑</button><button class="btn sm gho dng" data-act="reset-model">重置</button>';}
           closeModal();toast(tn?'已为「'+tn+'」覆盖 '+scn:'已更新平台默认 '+scn,'ok');});}break;
     case 'reset-model':{const tr=el.closest('tr');tr.querySelector('.mc-src').innerHTML='<span class="bdg mut np">继承默认</span>';tr.querySelector('.rowact').innerHTML='<button class="btn sm gho" data-act="edit-model">覆盖</button>';toast('已重置为平台默认','warn');}break;
-    case 'navtog':{const r=$('.rail');if(r)r.classList.toggle('open');const m=$('.navmask');if(m)m.classList.toggle('show');}break;
     case 'toast': toast(el.dataset.msg,el.dataset.type);break;
     case 'do-login': $('#login').style.display='none';go(location.hash.slice(1)||'overview');toast('登录成功','ok');break;
     case 'logout': $('#login').style.display='grid';break;
-    case 'new-tenant': {const pending=el.closest('#tenantTbl tbody tr');modal('开通新公司',
-      '<div class="split"><div class="field"><label>公司名 <span class="req">*</span></label><input class="inp" id="ntName" placeholder="企业名称"></div><div class="field"><label>行业</label><select class="inp" id="ntIndustry"><option>大健康</option><option>殡葬服务</option><option>通用企业服务</option></select></div></div>'+
-      '<div class="split"><div class="field"><label>套餐 <span class="req">*</span></label><select class="inp" id="ntPkg"><option>标准版</option><option>旗舰版</option></select></div><div class="field"><label>到期时间</label><input class="inp" type="date" id="ntExpiry" value="2027-06-25"></div></div>'+
-      '<div class="split"><div class="field"><label>管理员姓名 <span class="req">*</span></label><input class="inp" id="ntAdmin" placeholder="老板姓名"></div><div class="field"><label>管理员账号（手机）</label><input class="inp" id="ntPhone" placeholder="138…"></div></div>'+
-      '<div class="field"><label>开户后配置</label><select class="inp" id="ntNext"><option value="project">项目管理能力</option><option value="industry">所选行业业务包</option></select></div><div class="field" style="margin:0"><label>初始密码</label><div style="display:flex;gap:8px"><input class="inp" id="ntPwd" value="Lc@2026xZ"><button class="btn" data-act="gen-pwd">重新生成</button></div></div>',
-      '开通账号并配置能力',()=>{
-        const nm=($('#ntName').value||'').trim()||'新公司',pkg=$('#ntPkg').value,admin=($('#ntAdmin').value||'').trim()||'管理员',phone=($('#ntPhone').value||'').trim()||'—';
-        if (!$('#ntName').value.trim() || !$('#ntAdmin').value.trim()) {toast('请填写公司名和管理员姓名','warn');return;}
-        const expiry=$('#ntExpiry').value;
-        if (!expiry || expiry < new Date().toLocaleDateString('sv-SE')) {toast('请选择有效的到期时间','warn');return;}
-        const tr=document.createElement('tr');
-        if (!window.platformOps.acceptSource(tr)) return;
-        tr.dataset.industry=$('#ntIndustry').value;tr.dataset.next=$('#ntNext').value;
-        if (pending) tr.dataset.tenantId=pending.dataset.tenantId;
-        tr.innerHTML='<td><b class="tt"></b><div class="tm">新开通</div></td><td><span class="bdg '+(pkg==='旗舰版'?'brd':'mut')+' np">'+pkg+'</span></td><td><span class="bdg ok np">已开通</span></td><td class="num-c">1</td><td class="tm num-c"></td><td class="tm num-c">2027-06-25</td><td class="rowact"><button class="btn sm gho dng" data-act="toggle-tenant">停用</button></td>';
-        tr.querySelector('.tt').textContent=nm;tr.cells[4].textContent=phone;tr.cells[5].textContent=expiry;
-        if (pending) pending.replaceWith(tr); else $('#tenantTbl tbody').prepend(tr);
-        closeModal();toast('已开通「'+nm+'」的演示账号，请配置项目能力','ok');
-      });
-      window.platformOps.openingSource();
-      if(pending){$('#ntName').value=pending.querySelector('.tt').textContent;$('#ntIndustry').value=pending.dataset.industry||'殡葬服务';$('#ntIndustry').dispatchEvent(new Event('change'));}
-    }break;
+    case 'new-tenant': window.platformOps.openAccount(el.closest('#tenantTbl tbody tr'));break;
     case 'gen-pwd': if($('#ntPwd')){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];$('#ntPwd').value='Lc@'+s;toast('已生成新密码');}break;
     case 'toggle-tenant':{const tr=el.closest('tr'),b=tr.querySelector('.bdg.ok,.bdg.mut,.bdg.dng');
       if(el.textContent.includes('停用')){if(b){b.className='bdg mut np';b.textContent='已停用';}el.textContent='启用';toast('已停用该租户','warn');}

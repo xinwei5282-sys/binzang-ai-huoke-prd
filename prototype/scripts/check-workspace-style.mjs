@@ -46,8 +46,8 @@ function send(method, params = {}) {
   });
 }
 
-async function evaluate(expression) {
-  const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+async function evaluate(expression, awaitPromise = false) {
+  const result = await send('Runtime.evaluate', { expression, awaitPromise, returnByValue: true });
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   return result.result.value;
 }
@@ -66,6 +66,144 @@ async function checkFonts(area, expectations) {
   }
 }
 
+async function checkOperationsControls() {
+  const result = await evaluate(`(async () => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999';
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.src = new URL('operations/index.html#tenants', location.href);
+    document.body.append(frame);
+    try {
+      await Promise.race([loaded, new Promise(resolve => setTimeout(resolve, 4500))]);
+      const page = frame.contentDocument;
+      const app = frame.contentWindow;
+      if (innerWidth <= 880) {
+        return { desktopOnly: page.querySelector('.desktop-notice').getClientRects().length > 0 &&
+          !page.querySelector('#login').getClientRects().length };
+      }
+      page.querySelector('[data-act=do-login]').click();
+      const actual = [];
+      const measure = (area, selector) => {
+        const controls = [...page.querySelectorAll(selector)].filter(el => el.getClientRects().length);
+        for (const el of controls) {
+          const style = app.getComputedStyle(el);
+          const title = el.labels?.[0]?.textContent.trim() || el.id || el.getAttribute('aria-label') || el.tagName;
+          actual.push({ area, title, font: style.fontSize, height: el.offsetHeight, radius: style.borderRadius, arrow: el.tagName === 'SELECT' ? [style.backgroundPositionX, style.paddingInlineEnd] : null });
+        }
+        return controls.length;
+      };
+      const gaps = [];
+      const pages = [];
+      for (const route of [...page.querySelectorAll('#nav [data-v]')].map(link => link.dataset.v)) {
+        app.go(route);
+        const heading = page.querySelector('.page.show .lead .t');
+        if (heading) pages.push({ route, title: app.getComputedStyle(heading).fontSize,
+          overflow: page.documentElement.scrollWidth - app.innerWidth });
+      }
+      for (const route of ['tenants', 'catalog', 'agents', 'audit', 'modelcfg']) {
+        app.go(route);
+        if (!measure(route, '.page.show select')) gaps.push(route);
+      }
+      app.go('tenants');
+      page.querySelector('.page.show .lead [data-act=new-tenant]').click();
+      if (!measure('开户资料', '#ntAccount select, #ntAccount .inp')) gaps.push('开户资料');
+      page.querySelector('[name=ntIndustry]').click();
+      page.querySelector('#ntName').value = '回归验证';
+      page.querySelector('#ntAdmin').value = '管理员';
+      page.querySelector('#modal [data-mo]').click();
+      if (!measure('功能配置', '#ntFilter')) gaps.push('功能配置');
+      const panels=[...page.querySelectorAll('#ntFeatures .nt-options')];
+      const capabilityGroups=panels.map(panel=>panel.dataset.family);
+      const projectOptions=[...page.querySelectorAll('#ntFeatures [data-family="项目管理"].nt-options [data-opening-cap]')]
+        .map(box=>[box.dataset.openingCap,box.labels[0].querySelector('b').textContent]);
+      const openServices=panels.at(-1);
+      const collapsed=!openServices.open;
+      openServices.querySelector('summary').click();
+      openServices.querySelector('[data-opening-cap=api]').click();
+      const filter=page.querySelector('#ntFilter');
+      filter.value='项目管理';
+      filter.dispatchEvent(new app.Event('change',{bubbles:true}));
+      const retained=openServices.hidden && openServices.querySelector('[data-opening-cap=api]').checked &&
+        openServices.querySelector('summary small').textContent==='已选 1 / 2' &&
+        page.querySelector('#ntReceipt').textContent.includes('开放 API / MCP');
+      const listedArchive=Boolean(page.querySelector('#tenantTbl [data-ops=tenant-record]'));
+      const editCount=page.querySelectorAll('#tenantTbl tr[data-tenant-id=health-demo] [data-ops=tenant-edit]').length;
+      const content = [...page.querySelectorAll('#ntFeatures [data-opening-cap]')].map(node=>node.dataset.openingCap);
+      const confirm=()=>page.querySelector('#modal [data-mo]').click();
+      confirm();
+      const tenantRow=[...page.querySelectorAll('#tenantTbl tbody tr')].find(r=>r.querySelector('.tt').textContent==='回归验证');
+      const newId=tenantRow.dataset.tenantId;
+      app.closeModal();app.go('tenants');
+      tenantRow.querySelector('[data-ops=tenant-edit]').click();confirm();
+      const apiBox=page.querySelector('[data-opening-cap=api]');
+      const reopened=apiBox.checked;
+      apiBox.closest('details').open=true;apiBox.click();confirm();
+      app.closeModal();
+      const subscription=JSON.parse(app.localStorage.getItem('yunjiazu.platform.ops.v1.subscription.'+newId));
+      const editSaved=reopened && !subscription.ids.includes('api') && subscription.ids.includes('brief');
+      app.go('industries');
+      page.querySelector('[data-ops=pack]').click();
+      const packModules=page.querySelectorAll('#modal .nt-options').length;
+      const projectPanel=page.querySelector('[data-pick=base]').closest('details');
+      projectPanel.open=true;
+      const minutes=page.querySelector('[data-pick=extract]');
+      minutes.click();confirm();
+      app.go('catalog');
+      let merchant=page.querySelector('[data-p=catalog] [data-opchange=tenant]');
+      merchant.value=newId;merchant.dispatchEvent(new app.Event('change',{bubbles:true}));
+      page.querySelector('[data-p=catalog] [data-ops=apply]').click();confirm();
+      const minutesOnly=app.projectGrant.allows(newId,'extract')&&!app.projectGrant.allows(newId,'base');
+      app.go('industries');page.querySelector('[data-ops=pack]').click();
+      page.querySelector('[data-pick=base]').closest('details').open=true;
+      page.querySelector('[data-pick=base]').click();
+      page.querySelector('[data-pick=report]').click();confirm();
+      app.go('catalog');
+      const tenantSelector=page.querySelector('[data-p=catalog] [data-opchange=tenant]');
+      tenantSelector.value=newId;tenantSelector.dispatchEvent(new app.Event('change',{bubbles:true}));
+      page.querySelector('[data-p=catalog] [data-ops=apply]').click();confirm();
+      const applied=app.projectGrant.allows(newId,'report');
+      app.go('overview');
+      const metrics = app.getComputedStyle(page.querySelector('.ops-metric strong'));
+      return { actual, gaps, pages, capabilityGroups, content, collapsed, retained, listedArchive, editCount, editSaved, packModules, minutesOnly, applied, projectOptions, uiFont: app.getComputedStyle(page.body).fontFamily,
+        metricsFont: metrics.fontFamily, metricsDigits: metrics.fontVariantNumeric };
+    } finally {
+      frame.remove();
+    }
+  })()`, true);
+  if (width <= 880) {
+    assert.equal(result.desktopOnly, true, '运营后台窄屏应提示使用电脑');
+    return;
+  }
+  assert.deepEqual(result.capabilityGroups, ['企业大脑与知识库','品牌与内容营销','AI 获客','项目管理','企业经营分析','开放服务']);
+  assert.ok(result.collapsed && result.retained, '开放服务默认收起，筛选后保留勾选、计数和摘要');
+  assert.equal(result.listedArchive,false);
+  assert.deepEqual(result.projectOptions,[['base','项目管理'],['extract','会议纪要'],['report','日报辅助'],['analysis','项目经营分析'],['write','AI 建单与回写']]);
+  assert.equal(result.editCount,1);
+  assert.ok(result.editSaved, '编辑商家回填并保存已有授权');
+  assert.equal(result.packModules,6);
+  assert.ok(result.minutesOnly,'行业包允许单独开通会议纪要');
+  assert.ok(result.applied, '行业包中选择的项目功能应写入商家项目授权');
+  assert.ok(!result.content.includes('sales'));
+  for (const cap of ['moments','wechat','avatar','remix','acquisitionPlan','viralTrack','report']) {
+    assert.ok(result.content.includes(cap), `开户缺少功能 ${cap}`);
+  }
+  assert.match(result.uiFont, /PingFang SC.*HarmonyOS Sans SC.*Microsoft YaHei/);
+  assert.match(result.metricsFont, /^Sora,/);
+  assert.equal(result.metricsDigits, 'tabular-nums');
+  assert.deepEqual(result.gaps, [], '运营后台缺少预期控件');
+  assert.ok(result.pages.length >= 8, '运营后台页面缺少检查覆盖');
+  for (const { route, title, overflow } of result.pages) {
+    assert.equal(title, size.title, `运营后台 ${route} 页面标题`);
+    assert.ok(overflow <= 2, `运营后台 ${route} 页面横向溢出 ${overflow}px`);
+  }
+  for (const { area, title, font, height, radius, arrow } of result.actual) {
+    assert.deepEqual([font, height, radius], [size.body, mobile ? 44 : 36, '4px'],
+      `${width}px 运营后台 ${area} / ${title} 控件样式偏离规范`);
+    if (arrow) assert.deepEqual(arrow, ['calc(100% - 11px)', '32px'], `${area} / ${title} 下拉箭头间距偏离全局样式`);
+  }
+  console.log(`PASS ${width}x${height}: 运营后台 ${result.actual.length} 个表单控件`);
+}
+
 try {
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
@@ -74,6 +212,7 @@ try {
     if (Date.now() >= deadline) throw new Error('Prototype workspace did not finish loading');
     await delay(100);
   }
+  await checkOperationsControls();
   await evaluate("reviewState('home');setWorkHubAccount('acct-boss');clearWorkTaskFilters()");
   assert.equal(await evaluate("document.body.classList.contains('login-active')"), false);
   await click('[data-act=filter-work-task-status][data-status=pending]');
