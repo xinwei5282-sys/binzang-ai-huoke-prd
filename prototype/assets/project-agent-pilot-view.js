@@ -267,9 +267,18 @@
       '<progress class="pa-project-meter" aria-hidden="true" value="' + project.completed + '" max="' + project.total + '"></progress>';
   }
 
+  function mobileMeetingTaskRows(projectOnly = false) {
+    const tasks = bridge.mobileMeetingTasks?.(actor).filter(task => !projectOnly || task.projectId) || [];
+    if (!tasks.length) return '';
+    return section(projectOnly ? '本机项目待办' : '会议待办', tasks.map(task => '<button type="button" class="pa-row" data-act="open-work-task-detail" data-task-id="' +
+      escape(task.id) + '"><span><b>' + escape(task.title) + '</b><span class="pa-muted">' +
+      escape([task.projectName || '独立事项', task.dueAt ? '截止 ' + task.dueAt : ''].filter(Boolean).join(' · ')) +
+      '</span></span>' + icon('next') + '</button>').join(''));
+  }
+
   function taskHome(state, view) {
     if (caseOnly) return referenceHeading(manager(actor) ? '待处理' : leader(actor) ? '待办' : '我的待办',
-      '聚焦关键任务，高效推进项目', '') + '<div data-pa-meeting-tasks></div>';
+      '聚焦关键任务，高效推进项目', '') + mobileMeetingTaskRows() + '<div data-pa-meeting-tasks></div>';
 
     const { focus, actions, tasks } = demo.mobileWork(state, view, actor);
     const actionRows = actions.map(({ kind, item }) => kind === 'blocker' ? blockerRow(state, item) : taskRow(state, item)).join('');
@@ -295,7 +304,7 @@
       (!live || personalCount ? '<div><dt>项目待办</dt><dd>' + personalCount + '</dd></div>' : '') +
       (live ? '<div><dt>会议待办</dt><dd data-pa-count="meeting">–</dd></div>' :
         '<div><dt>正在跟进</dt><dd>' + open.length + '</dd></div>') + '</dl></header>';
-    return hero + '<div class="pa-work-home">' +
+    return hero + '<div class="pa-work-home">' + mobileMeetingTaskRows() +
       workFocus(state, focus) +
       (actionRows || ready.length ? section('待处理任务', actionRows + renderTasks(ready)) : !focus ? '<p class="pa-empty pa-work-empty">暂无待处理任务</p>' : '') +
       (live ? '<div data-pa-personal-native' + (!personalCount ? ' data-pa-feature-assigned' : '') + '></div><div data-pa-meeting-tasks></div>' : '') +
@@ -1086,42 +1095,53 @@
   }
   function recordHome(state, view) {
     if (!hasFeature('extract')) return heading('会议录音') + section('会议纪要未开通', '请联系管理员开通会议纪要。');
-    if (caseOnly) {
-      const modeUrl = mode => '/pilot/meeting?mode=' + mode + '&amp;actor=' + encodeURIComponent(actor);
-      return referenceHeading('录音', '录音转写，沉淀项目纪要', 'record') + '<div data-pa-record-stats></div>' +
-        (staticPreview ? '<p class="pa-muted">静态预览可回听示例录音、查看纪要。</p>' :
-          '<div class="pa-record-entry"><a class="btn pri" href="' + modeUrl('record') + '">' + icon('record') + '开始录音</a>' +
-          '<a class="btn" href="' + modeUrl('upload') + '">上传音频</a></div>') +
-        '<section class="pa-record-library" aria-labelledby="paRecordLibraryTitle"><header class="pa-ref-list-heading"><h2 id="paRecordLibraryTitle">录音记录</h2>' +
-        '</header>' +
-        '<div data-pa-meeting-tasks data-pa-meeting-record></div>' +
-        '<div class="pa-section" data-pa-meeting-empty>' + empty('暂无会议录音') + '</div></section>';
-    }
-
     const active = recording && recording.owner === actor;
+    const canRecord = bridge.mobileMeetingOptions?.().canRecord && bridge.account() === actor;
+    const controls = canRecord ? (
+      '<section class="pa-record"><div class="pa-rec-icon">' + icon('record') + '</div><b class="pa-timer" id="paTimer">' +
+      timerText(active ? counter() : 0) + '</b>' + (active ? '<p>' + (recording.started ? '模拟录音中' : '已暂停') + '</p>' : '') +
+      '<div class="pa-actions">' + (active ?
+        btn(recording.started ? '暂停' : '继续', 'pause-record') + btn('结束并保存', 'finish-record', '', true) :
+        btn('开始录音', 'start-record', '', true) + btn('上传录音', 'upload-record')) +
+      '</div><p class="pa-muted">原型模拟录音与转写，上传文件可在此浏览器回听。</p></section>') : '';
+    const localMeetings = (bridge.mobileRecordedMeetings?.(actor) || []).map(item => {
+      const status = item.stage === 'ready' ? '查看纪要与待办' : item.stage === 'failed' ? '重试转写' : '正在生成纪要';
+      return '<div class="pa-actions">' + row(item.name, status, 'mobile-meeting', item.id) + '</div>';
+    }).join('');
+    const history = localMeetings ? section('本机会议', localMeetings) : '';
+    if (caseOnly) {
+      return referenceHeading('录音', '录音转写，沉淀项目纪要', 'record') + controls + history +
+        '<div data-pa-record-stats></div><section class="pa-record-library" aria-labelledby="paRecordLibraryTitle">' +
+        '<header class="pa-ref-list-heading"><h2 id="paRecordLibraryTitle">示例录音</h2></header>' +
+        '<div data-pa-meeting-tasks data-pa-meeting-record></div></section>';
+    }
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
-    const integration = live ? '<div class="pa-mobile-strip"><span>演示录音台</span>' +
-      '<a href="/pilot/meeting">录音与纪要联调</a></div>' : '';
-    return referenceHeading('会议录音', '录音转写，沉淀项目纪要', 'record') + integration +
-      '<section class="pa-record"><div class="pa-rec-icon">' + icon('record') + '</div><b class="pa-timer" id="paTimer">' + timerText(active ? counter() : 0) + '</b>' +
-      (active ? '<p>' + (recording.started ? '模拟录音中' : '已暂停') + '</p>' : '') + '<div class="pa-actions">' +
-      (active ? btn(recording.started ? '暂停' : '继续', 'pause-record') + btn('结束并保存', 'finish-record', '', true) :
-        btn('开始录音', 'start-record', '', true) + btn('上传录音', 'upload-record')) + '</div></section>' +
-      section('会议记录', (live ? '<div data-pa-meeting-tasks data-pa-meeting-record></div>' : '') + (view.meetings.length ? view.meetings.map(item =>
-        row(item.title, projectTitle(state, item.project) + ' · ' + (item.audioKey ? '本地上传录音' : timerText(item.seconds)), 'recording-detail', item.id,
-          chip(({ draft: '待确认', failed: '转写失败', published: '已发布' })[item.status], item.status === 'published' ? 'ok' : 'warn'))).join('') :
-        (live ? '<div data-pa-meeting-empty>' + empty('暂无会议录音') + '</div>' : empty('暂无会议录音'))));
+    return referenceHeading('会议录音', '录音转写，沉淀项目纪要', 'record') + controls + history +
+      (live ? '<div class="pa-mobile-strip"><span>历史联调</span><a href="/pilot/meeting">录音与纪要联调</a></div>' : '') +
+      section('会议记录', (live ? '<div data-pa-meeting-tasks data-pa-meeting-record></div>' : '') + (view.meetings.length ?
+        view.meetings.map(item =>
+          row(item.title, projectTitle(state, item.project) + ' · ' + (item.audioKey ? '本地上传录音' : timerText(item.seconds)), 'recording-detail', item.id,
+            chip(({ draft: '待确认', failed: '转写失败', published: '已发布' })[item.status], item.status === 'published' ? 'ok' : 'warn'))).join('') : empty('暂无会议录音')));
   }
-  function recordSave(state) {
-    const projects = Object.fromEntries(state.projects.filter(project => project.members.includes(actor))
-      .map(project => [project.id, project.name]));
+  function recordSave() {
+    const projects = Object.fromEntries(bridge.mobileMeetingOptions?.().projects || []);
     return heading('保存会议录音', '', true) +
-      form('save-recording', '', input('会议名称', 'title', recording?.fileName || '项目联调例会') +
-        select('关联项目', 'project', projects, Object.keys(projects)[0]) +
+      form('save-recording', '', input('会议名称', 'title', '项目联调例会') +
+        select('关联项目（选填）', 'project', { '': '由 AI 推荐或作为独立事项', ...projects }, '', false) +
         (ref === 'upload' ? '<label class="pa-field"><span>选择音频文件</span><input class="inp" name="audioFile" type="file" accept="audio/*,.m4a,.wav,.mp3" required></label>' :
-          '<p class="pa-form-context">演示录音 · ' + timerText(counter()) + '</p>') +
+          '<p class="pa-form-context">模拟录音 · ' + timerText(counter()) + '</p>') +
         '<label class="pa-choice"><input type="checkbox" name="fail" value="1"> 模拟一次转写失败</label>' + footer('保存并生成纪要'));
   }
+  function showMobileMeeting(item) {
+    if (!bridge.openMobileMeeting?.(item.id, renderMobile)) return;
+    if (item.audioKey) {
+      const source = document.querySelector('#modal .meeting-source');
+      source?.insertAdjacentHTML('afterend', meetingAudio(item));
+      loadPlayer(document.querySelector('#modal'));
+    }
+    document.querySelector('#modal [data-summary-section="actions"]')?.scrollIntoView({block:'start'});
+  }
+
   function recordingDetail(state, view) {
     if(!hasFeature('extract'))return heading('会议纪要未开通');
     const item = view.meetings.find(entry => entry.id === ref);
@@ -1196,7 +1216,7 @@
         '<p role="status" aria-live="polite"></p><div class="pa-actions">' +
         '<button class="btn" type="button" data-project-cancel>取消</button><button class="btn pri" type="submit">创建项目</button></div></form></dialog>' : '';
       return referenceHeading('项目', '<span data-project-ref-summary></span>', 'projects', create) + editor +
-        '<div data-pa-meeting-tasks data-pa-meeting-project></div>';
+        mobileMeetingTaskRows(true) + '<div data-pa-meeting-tasks data-pa-meeting-project></div>';
     }
 
     const meetingProject = liveReportEnabled() ? '<div data-pa-meeting-tasks data-pa-meeting-project></div>' : '';
@@ -2090,7 +2110,7 @@
       actor: account,
     });
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
-    if (staticPreview) mobileParams.set('preview', 'static');
+    if (!live||staticPreview) mobileParams.set('preview', 'static');
     if (live) mobileParams.set('meetingApi', '1');
     host.innerHTML = '<a class="btn" href="?' + escape(mobileParams.toString()) + '">移动端</a>' +
       (live ? '<a class="btn" href="/pilot/workflow?actor=' + workflowActor(account) + '">' + (account === roles.business ? '历史联调 · 新建项目' : '项目管理历史联调') + '</a><a class="btn" href="/pilot/codex-time">Codex 使用与项目工时</a><a class="btn" href="/pilot/tasks">历史联调 · OpenProject 任务</a>' : '') +
@@ -2265,7 +2285,22 @@
           button.disabled = true;
           try { await localRecord('recordings', audioKey, file); } finally { button.disabled = false; }
         }
-        Object.assign(fields, { audio: file?.name || '', audioKey, seconds: ref === 'upload' ? 0 : counter(), fail: Boolean(values.fail) });
+        if (!bridge.mobileMeetingAccount?.(account)) throw new Error('当前演示账号不能保存会议录音。');
+        const item = bridge.submitMobileMeeting(file || new File([], '模拟会议录音.wav', {type:'audio/wav'}), {
+          projectId: values.project || null, recordingName: values.title.trim(), audioKey,
+          visibility: values.project ? 'project' : 'private', fail: Boolean(values.fail),
+          duration: ref === 'upload' ? '待识别' : timerText(counter()),
+          onSettled: meeting => {
+            if (actor !== account || panel !== 'record') return;
+            renderMobile();
+            if (meeting.stage === 'ready' && !document.querySelector('#mask.show')) showMobileMeeting(meeting);
+          },
+        });
+        if (!item) throw new Error('保存失败，请检查会议权限及文件格式。');
+        recording = null;
+        notices = '录音已保存，正在生成纪要。';
+        switchPanel('record');
+        return;
       }
       if (type === 'publish-meeting') fields.task = values.task || '';
       const state = act(type, fields, account);
@@ -2273,11 +2308,6 @@
         reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; voiceProject = ''; reportProjectPicker = false;
         notices = '日报已提交，进展已同步到项目。';
         switchPanel('report');
-      } else if (type === 'save-recording') {
-        recording = null;
-        notices = fields.fail ? '' : '纪要草稿已生成，请核对后发布。';
-        switchPanel('record');
-        switchPanel('recording-detail', state.meetings[0].id, true);
       } else if (type === 'publish-meeting') {
         notices = '录音与纪要已归档到项目资料。' +
           (fields.action?.trim() ? (values.task ? '已补充到关联任务。' : '行动项已派发。') : '');
@@ -2462,6 +2492,19 @@
       }
       else if (action === 'simulate-overdue') { act(action, { id }); if (!mobile) openDesk('blocker', id); update(); }
       else if (action === 'retry-recording') { act(action, { id }); notices = '已生成纪要草稿。'; renderMobile(); }
+      else if (action === 'mobile-meeting') {
+        const meeting = bridge.mobileRecordedMeetings?.(actor).find(item => item.id === id);
+        if (meeting?.stage === 'ready') showMobileMeeting(meeting);
+        else if (meeting?.stage === 'failed') {
+          const account = actor;
+          bridge.retryMobileMeeting?.(id, item => {
+            if (actor !== account || panel !== 'record') return;
+            renderMobile();
+            if (item.stage === 'ready') showMobileMeeting(item);
+          });
+          renderMobile();
+        }
+      }
       else if (action === 'start-record') { recording = { owner: actor, started: Date.now(), total: 0 }; renderMobile(); }
       else if (action === 'pause-record') {
         if (recording.started) { recording.total += Date.now() - recording.started; recording.started = null; }
@@ -2564,6 +2607,7 @@
       if (!Object.hasOwn(people, event.target.value)) return;
       if (recording?.started) { recording.total += Date.now() - recording.started; recording.started = null; }
       actor = event.target.value;
+      bridge.mobileMeetingAccount?.(actor);
       if (!caseOnly && !read().active) act('activate');
       try { sessionStorage.setItem('workAccountId', actor); } catch { /* optional in demo mode */ }
       reportEdits = null; reportEditing = reportInvalid = ''; reportRevision = false; voiceProject = ''; reportProjectPicker = false; notices = '';
@@ -2605,11 +2649,16 @@
       return;
     }
     if (caseOnly && ![roles.supervisor, roles.sales, roles.business, roles.product, roles.employee, roles.executive].includes(actor)) actor = roles.supervisor;
+    bridge.mobileMeetingAccount?.(actor);
     if (!caseOnly && !read().active) act('activate');
     try { sessionStorage.setItem('workAccountId', actor); } catch { /* optional in demo mode */ }
     if (query.get('tab') === 'report' && !leader(actor)) panel = 'report';
     if (query.get('tab') === 'record' && !leader(actor)) panel = 'record';
     if (query.get('tab') === 'projects') panel = 'projects';
+    if (!ticker) ticker = setInterval(() => {
+      const clock = document.querySelector('#paTimer');
+      if (clock && recording?.owner === actor) clock.textContent = timerText(counter());
+    }, 250);
     if (caseOnly) { renderMobile(); return; }
     if (directProject && demo.canAccess(read(), actor, directProject)) {
       panel = 'mobile-project';
@@ -2625,10 +2674,6 @@
       notices = '当前账号无权查看此任务。';
     }
     renderMobile();
-    if (!ticker) ticker = setInterval(() => {
-      const clock = document.querySelector('#paTimer');
-      if (clock && recording?.owner === actor) clock.textContent = timerText(counter());
-    }, 250);
   }
 
   function connect(api) {
