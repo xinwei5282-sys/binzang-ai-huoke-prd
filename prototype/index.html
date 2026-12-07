@@ -1279,7 +1279,7 @@ button.schedule-event:hover{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="assets/project-agent-pilot.css?v=knowledge-followups-report-groups">
 <link rel="stylesheet" href="assets/project-agent-mobile.css?v=10">
-<link rel="stylesheet" href="assets/project-agent-reference.css?v=mobile-assignment-details">
+<link rel="stylesheet" href="assets/project-agent-reference.css?v=mobile-assignment-layout">
 <link rel="stylesheet" href="assets/shared-select.css">
 <link rel="stylesheet" href="assets/shared-typography.css"></head>
 <body class="login-active" data-customer="general">
@@ -2247,9 +2247,9 @@ button.schedule-event:hover{text-decoration:underline}
 <dialog id="projectAgentAttachment" data-preserve-work-copy aria-labelledby="projectAgentAttachmentTitle"></dialog>
 <script src="assets/project-entitlements.js"></script>
 <script src="assets/project-agent-pilot.js?v=mobile-project-management"></script>
-<script src="assets/project-agent-static-preview.js?v=mobile-assignment-details"></script>
-<script src="assets/pilot-project-task-detail.js?v=mobile-assignment-details"></script>
-<script src="assets/project-agent-pilot-view.js?v=mobile-assignment-details"></script>
+<script src="assets/project-agent-static-preview.js?v=mobile-assignment-layout"></script>
+<script src="assets/pilot-project-task-detail.js?v=mobile-assignment-layout"></script>
+<script src="assets/project-agent-pilot-view.js?v=mobile-assignment-layout"></script>
 <script src="assets/project-reports-demo.js"></script>
 <script src="assets/project-materials-demo.js"></script>
 <script src="assets/project-flow-demo.js"></script>
@@ -3243,9 +3243,19 @@ function openMobileMeetingAssignment(id,onSaved){
     '<div data-meeting-action-list>'+meeting.actionItems.map(item=>meetingActionRow(meeting,item,people,editable,evidenceButton)).join('')+'</div>'+
     (editable?'<button class="btn" type="button" data-add-meeting-action>新增待办</button>':'')+
     '<p class="pa-form-error" role="alert" hidden></p></div>'+
-    (editable?'<footer><button type="button" class="btn pri" data-mobile-dispatch>'+
+    (editable?'<footer class="pa-mobile-assign-footer"><span data-mobile-selection-count aria-live="polite"></span>'+
+      '<button type="button" class="btn pri" data-mobile-dispatch>'+
       (meetingDispatchEnabled()?'派发所选待办':'确认所选行动项')+'</button></footer>':'');
   bindMeetingActionEditor(dialog,meeting,people,evidenceButton);
+  const count=dialog.querySelector('[data-mobile-selection-count]');
+  if(count){
+    const updateCount=()=>{count.textContent='已选 '+dialog.querySelectorAll('[data-meeting-action]:checked').length+' 项';};
+    dialog.addEventListener('change',updateCount);
+    dialog.addEventListener('click',event=>{
+      if(event.target.closest('[data-add-meeting-action], [data-remove-meeting-action]'))updateCount();
+    });
+    updateCount();
+  }
   dialog.querySelector('[data-mobile-dispatch]')?.addEventListener('click',()=>{
     if(confirmMeetingActionItems(id,dialog)){dialog.close();onSaved?.();return;}
     const error=dialog.querySelector('[role="alert"]');

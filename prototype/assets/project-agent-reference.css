@@ -1,5 +1,5 @@
 /* Shared appearance of the mobile project workbench. */
-body.pa-mobile-open #projectAgentMobile.pa-reference-workbench {
+body.pa-mobile-open :is(#projectAgentMobile.pa-reference-workbench, .pa-recording-task-detail, .pa-mobile-assignment) {
   --ink: #17182f;
   --ink-2: #514f70;
   --ink-3: #61607d;
@@ -11,6 +11,8 @@ body.pa-mobile-open #projectAgentMobile.pa-reference-workbench {
   --brand-d: #4e37bd;
   --brand-sft: #eeebff;
   --pa-radius: 16px;
+}
+body.pa-mobile-open #projectAgentMobile.pa-reference-workbench {
   background: radial-gradient(ellipse 120% 230px at 100% 0, #e6e2fa 2%, #f0edfa 60%, transparent 100%), #f8f7fc;
   padding-bottom: calc(89px + env(safe-area-inset-bottom));
 }
@@ -366,17 +368,79 @@ body.pa-mobile-open #projectAgentMobile.pa-reference-workbench [data-pa-meeting-
 #projectAgentMobile .pa-new-project-dialog [role="status"]:empty { display: none; }
 #projectAgentMobile .pa-daily-report-page h1:focus { outline: none; }
 
-/* The mobile assignment form stays above the recording detail. */
-body.pa-mobile-open .pa-mobile-assignment .pa-task-dialog-content {
-  padding-bottom: 16px;
+/* Recording details and assignment share the mobile reading and form layout. */
+body.pa-mobile-open :is(.pa-recording-task-detail, .pa-mobile-assignment)[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--surface-2);
 }
-body.pa-mobile-open .pa-mobile-assignment footer {
-  position: sticky;
-  bottom: 0;
-  padding: 10px 18px max(10px, env(safe-area-inset-bottom));
+:is(.pa-recording-task-detail, .pa-mobile-assignment) > header {
+  padding-inline: 16px;
+  background: var(--surface);
+}
+:is(.pa-recording-task-detail, .pa-mobile-assignment) > header button {
+  min-height: 44px;
+  padding-inline: 0 12px;
+}
+:is(.pa-recording-task-detail, .pa-mobile-assignment) > h2.pa-meeting-title {
+  padding: 14px 16px 12px;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+:is(.pa-recording-task-detail, .pa-mobile-assignment) .pa-task-dialog-content {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 18px;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 10px;
+}
+.pa-recording-task-detail [data-sample-meeting-actions] { border-radius: 14px; }
+.pa-recording-task-detail .pa-section-head { padding: 10px 14px; }
+.pa-recording-task-detail .pa-section-head .pa-muted { color: var(--ink-2); white-space: nowrap; }
+.pa-sample-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.pa-sample-action + .pa-sample-action { border-top: 1px solid var(--line); }
+.pa-sample-action b { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.pa-sample-action p { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.pa-sample-action .pa-chip { margin-top: 2px; white-space: nowrap; }
+.pa-mobile-assign-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
-.pa-mobile-assignment footer .btn { width: 100%; }
+.pa-mobile-assign-footer > span { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.pa-mobile-assign-footer .btn { flex: 1; min-height: 46px; border-radius: 10px; font-size: max(14px, var(--ui-body-size, 14px)); }
+.pa-mobile-assign-footer .btn.pri { background: var(--brand-d); border-color: var(--brand-d); color: #fff; }
+.pa-mobile-assignment input[type="checkbox"] { accent-color: var(--brand-d); }
+.pa-mobile-assignment .pa-mobile-meeting-source { margin: 0 0 12px; }
+.pa-mobile-assignment .pa-mobile-meeting-source p { margin: 0 0 6px; color: var(--ink-2); overflow-wrap: anywhere; }
 .pa-mobile-assignment .pa-mobile-meeting-source audio { width: 100%; }
+.pa-mobile-assignment .meeting-action-editor {
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.pa-mobile-assignment .meeting-action-editor:has([data-meeting-action]:checked) { border-color: var(--brand); }
+.pa-mobile-assignment .meeting-action-editor-head > label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+}
+.pa-mobile-assignment .meeting-action-editor .inp { min-height: 44px; border-radius: 10px; font-size: 16px; }
 .pa-mobile-assignment .meeting-action-fields > label { min-width: 0; }
+.pa-mobile-assignment :is(.meeting-action-editor-head .btn, .meeting-action-collaborators summary, [data-add-meeting-action]) { min-height: 44px; }
+.pa-mobile-assignment .meeting-action-collaborators summary { align-content: center; }
+.pa-mobile-assignment [data-add-meeting-action] { width: 100%; border-radius: 10px; }
