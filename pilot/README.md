@@ -1,4 +1,6 @@
-# 会议录音接入试点
+# 项目管理与会议录音历史联调
+
+本目录记录早期真实接口试点。当前一期采用云家族自研项目服务，交付和切换范围以[项目管理 PRD](../prd/pages/工作中枢-项目.md#一期交付方案--云家族自研项目服务)为准。
 
 本地命令行用来联调录音、LangGraph 审阅和 OpenProject API。使用测试项目、测试账号和合成录音。OpenProject API Token 作为服务端环境变量 `OPENPROJECT_API_TOKEN` 提供。
 

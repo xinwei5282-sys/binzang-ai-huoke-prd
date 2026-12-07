@@ -2089,7 +2089,7 @@
     const mobileLink = '?review=' + (manager(account) || leader(account) ? 'project-agent-supervisor' : 'project-agent-mobile') + '&amp;actor=' + encodeURIComponent(account);
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
     host.innerHTML = '<a class="btn" href="' + mobileLink + (live ? '&amp;meetingApi=1' : '') + '">移动端</a>' +
-      (live ? '<a class="btn" href="/pilot/workflow?actor=' + workflowActor(account) + '">' + (account === roles.business ? '新建项目' : '项目管理联调') + '</a><a class="btn" href="/pilot/codex-time">Codex 使用与项目工时</a><a class="btn" href="/pilot/tasks">OpenProject 项目任务</a>' : '') +
+      (live ? '<a class="btn" href="/pilot/workflow?actor=' + workflowActor(account) + '">' + (account === roles.business ? '历史联调 · 新建项目' : '项目管理历史联调') + '</a><a class="btn" href="/pilot/codex-time">Codex 使用与项目工时</a><a class="btn" href="/pilot/tasks">历史联调 · OpenProject 任务</a>' : '') +
       '<button class="btn" type="button" data-act="open-page-prd" data-page-prd-route="project-agent-technology" aria-controls="pagePrdDrawer" aria-expanded="false">技术选型方案</button>' +
       (!state.active ? btn('载入项目演示', 'activate-desk') : '') + assistantTools(account);
   }
