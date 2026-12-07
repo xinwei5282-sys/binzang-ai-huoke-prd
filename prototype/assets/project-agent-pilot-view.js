@@ -955,7 +955,7 @@
     const historyLink = '<div class="pa-report-history-link">' + btn('历史日报', 'report-history') + '</div>';
     if (submitted && !reportRevision) {
       const groups = renderReportGroups(state, submitted.rows);
-      return heading('我的日报', shortDate(submitted.workDate) + ' · 已提交', false, historyLink) + '<div class="pa-report-reading">' + groups +
+      return referenceHeading('我的日报', shortDate(submitted.workDate) + ' · 已提交', '', historyLink) + '<div class="pa-report-reading">' + groups +
         '<div class="pa-report-history"><p>' + stamp(submitted.at) + ' 提交 · 第 ' + submitted.version + ' 版</p>' +
         btn('更正日报', 'revise-report') + '</div></div>';
     }
@@ -978,7 +978,7 @@
       '<div class="pa-actions">' + btn('取消', 'toggle-report-project') + btn('添加', 'add-report-project', '', true) + '</div></div>' :
       btn('添加项目', 'toggle-report-project');
     const date = shortDate(workDate) + ' · ' + (reportRevision ? '更正草稿' : '待确认');
-    return heading('我的日报', date, false, historyLink) + form('submit-report', workDate, '<div class="pa-report-summarybar"><span>' +
+    return referenceHeading('我的日报', date, '', historyLink) + form('submit-report', workDate, '<div class="pa-report-summarybar"><span>' +
       groups.size + ' 个项目 · ' + rows.length + ' 条进展</span>' + (reportProjectPicker ? '' : picker) +
       '</div>' + (reportProjectPicker ? picker : '') + (content || empty('暂无项目进展')) +
       '<div class="pa-sticky-action"><p class="pa-form-error" data-pa-error role="alert" hidden></p><div class="pa-report-submit-actions">' +
@@ -1102,7 +1102,7 @@
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
     const integration = live ? '<div class="pa-mobile-strip"><span>演示录音台</span>' +
       '<a href="/pilot/meeting">录音与纪要联调</a></div>' : '';
-    return heading('会议录音') + integration +
+    return referenceHeading('会议录音', '录音转写，沉淀项目纪要', 'record') + integration +
       '<section class="pa-record"><div class="pa-rec-icon">' + icon('record') + '</div><b class="pa-timer" id="paTimer">' + timerText(active ? counter() : 0) + '</b>' +
       (active ? '<p>' + (recording.started ? '模拟录音中' : '已暂停') + '</p>' : '') + '<div class="pa-actions">' +
       (active ? btn(recording.started ? '暂停' : '继续', 'pause-record') + btn('结束并保存', 'finish-record', '', true) :
@@ -1202,11 +1202,11 @@
     const meetingProject = liveReportEnabled() ? '<div data-pa-meeting-tasks data-pa-meeting-project></div>' : '';
     if (actor === roles.business) {
       const create = liveReportEnabled() ? '<a class="btn pri pa-project-create" href="/pilot/workflow?actor=business&amp;view=create">新建项目</a>' : '';
-      return heading('项目管理', '', false, create) + meetingProject + (liveReportEnabled() ? '<div data-pa-business-projects></div>' :
+      return referenceHeading('项目管理', '', '', create) + meetingProject + (liveReportEnabled() ? '<div data-pa-business-projects></div>' :
         section('我的项目', projectProgressRows(state, view) || empty('暂无可见项目')));
     }
     if (!manager(actor) && !leader(actor)) {
-      return heading('项目管理') + section('参与的项目', projectProgressRows(state, view) || empty('暂无可见项目'));
+      return referenceHeading('项目管理', '', 'projects') + section('参与的项目', projectProgressRows(state, view) || empty('暂无可见项目'));
     }
     const currentWeek = demo.briefPeriod();
     const candidates = new Map(view.projects.map(project => [project.id + ':' + currentWeek, [project.id, currentWeek]]));
@@ -1220,7 +1220,7 @@
     const renderBriefs = items => items.map(brief => row(brief.project.name,
       weekLabel(brief.period) + ' · ' + mobileBriefStatus(brief), 'mobile-brief', brief.project.id + ':' + brief.period,
       brief.canAdvance ? '<span class="pa-next-label">去处理</span>' : '')).join('');
-    return heading('项目概况') + '<div class="pa-work-home">' +
+    return referenceHeading('项目概况', '', 'projects') + '<div class="pa-work-home">' +
       (pending.length ? section('待处理汇报', renderBriefs(pending)) : '') +
       section('所辖项目', meetingProject + (projectProgressRows(state, view) || empty('暂无可见项目'))) +
       (history.length ? section('汇报记录', renderBriefs(history)) : '') +
@@ -2011,7 +2011,6 @@
     const content = !actor ? heading('选择演示账号', '链接中的账号不可用。请选择账号进入工作台。') :
       editable ? heading(editable, '', true) + operationalForm(state, panel, ref, actor) : (screens[panel] || taskHome)(state, view);
     if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = ''; }
-    stateRoot().classList.toggle('pa-reference-workbench', caseOnly);
     stateRoot().dataset.paPanel = panel;
     stateRoot().innerHTML = '<header class="pa-topbar"><div><span class="pa-brand-mark">' + icon('project') + '</span><span>项目工作台</span></div>' +
       '<label class="pa-identity"><span class="pa-mobile-only-label">切换演示身份</span><select class="inp" data-pa-account aria-label="切换演示身份">' +
@@ -2086,9 +2085,14 @@
     const state = read();
     host.hidden = !people[account] || !hasFeature('base');
     if (host.hidden) { host.innerHTML = ''; return; }
-    const mobileLink = '?review=' + (manager(account) || leader(account) ? 'project-agent-supervisor' : 'project-agent-mobile') + '&amp;actor=' + encodeURIComponent(account);
+    const mobileParams = new URLSearchParams({
+      review: manager(account) || leader(account) ? 'project-agent-supervisor' : 'project-agent-mobile',
+      actor: account,
+    });
     const live = new URLSearchParams(location.search).get('meetingApi') === '1';
-    host.innerHTML = '<a class="btn" href="' + mobileLink + (live ? '&amp;meetingApi=1' : '') + '">移动端</a>' +
+    if (staticPreview) mobileParams.set('preview', 'static');
+    if (live) mobileParams.set('meetingApi', '1');
+    host.innerHTML = '<a class="btn" href="?' + escape(mobileParams.toString()) + '">移动端</a>' +
       (live ? '<a class="btn" href="/pilot/workflow?actor=' + workflowActor(account) + '">' + (account === roles.business ? '历史联调 · 新建项目' : '项目管理历史联调') + '</a><a class="btn" href="/pilot/codex-time">Codex 使用与项目工时</a><a class="btn" href="/pilot/tasks">历史联调 · OpenProject 任务</a>' : '') +
       '<button class="btn" type="button" data-act="open-page-prd" data-page-prd-route="project-agent-technology" aria-controls="pagePrdDrawer" aria-expanded="false">技术选型方案</button>' +
       (!state.active ? btn('载入项目演示', 'activate-desk') : '') + assistantTools(account);
@@ -2591,6 +2595,7 @@
     }
     mobile = true;
     root.hidden = false;
+    root.classList.add('pa-reference-workbench');
     document.body.classList.add('pa-mobile-open');
     bridge.loginOverlay?.(false);
     back = null; ref = ''; reportPeriod = ''; projectTab = 'overview'; notices = '';
