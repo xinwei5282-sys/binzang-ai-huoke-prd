@@ -3128,7 +3128,7 @@ function suggestMeetingActionProject(meeting,item,projects){
   if(sameCustomer.length===1)return {project:sameCustomer[0],reason:'该客户只有一个可访问项目'};
   return {ambiguous:sameCustomer.length>1};
 }
-function meetingActionRow(meeting,item,people,editable,evidenceButton){
+function meetingActionRow(meeting,item,people,editable,evidenceButton,{allowExistingTask=true}={}){
   const task=meetingActionTask(meeting,item);
   const projects=meetingDispatchProjects();
   const suggestion=suggestMeetingActionProject(meeting,item,projects);
@@ -3146,7 +3146,7 @@ function meetingActionRow(meeting,item,people,editable,evidenceButton){
   }
   const options=people.map(person=>'<option value="'+safeText(person.id)+'" '+(owner===person.id?'selected':'')+'>'+safeText(person.name)+'</option>').join('');
   const members=people.map(person=>'<label><input type="checkbox" value="'+safeText(person.id)+'" '+(collaborators.includes(person.id)?'checked':'')+'> '+safeText(person.name)+'</label>').join('');
-  const links=projects.length&&!task?'<label data-existing-task-field hidden>关联已有任务<select class="inp" data-existing-task><option value="">新建任务</option>'+
+  const links=allowExistingTask&&projects.length&&!task?'<label data-existing-task-field hidden>关联已有任务<select class="inp" data-existing-task><option value="">新建任务</option>'+
     WORK_HUB_TASKS.filter(work=>work.projectId&&projects.some(project=>project.id===work.projectId)&&canCurrentAccountSeeWorkItem(work)&&work.status!=='ready')
       .map(work=>'<option value="'+safeText(work.id)+'" data-project="'+safeText(work.projectId)+'" data-due="'+safeText(work.dueAt||'')+'">'+safeText(work.title)+'</option>').join('')+'</select></label>':'';
   const due=/^\d{4}-\d{2}-\d{2}$/.test(item.dueAt)?item.dueAt:'';
@@ -3183,10 +3183,10 @@ function openEnterpriseMeetingDetail(id,onSaved){
   root.classList.add('wide','meeting-detail-modal');layoutMeetingWorkspace();
   bindMeetingActionEditor(root,meeting,people,evidenceButton);
 }
-function bindMeetingActionEditor(root,meeting,people,evidenceButton){
+function bindMeetingActionEditor(root,meeting,people,evidenceButton,options){
   const list=root.querySelector('[data-meeting-action-list]');
   root.querySelector('[data-add-meeting-action]')?.addEventListener('click',()=>{
-    list.insertAdjacentHTML('beforeend',meetingActionRow(meeting,{id:crypto.randomUUID(),title:'',supervised:false},people,true,evidenceButton));
+    list.insertAdjacentHTML('beforeend',meetingActionRow(meeting,{id:crypto.randomUUID(),title:'',supervised:false},people,true,evidenceButton,options));
     sync(list.lastElementChild);
     list.lastElementChild.querySelector('[data-action-title]').focus();
   });
@@ -3234,19 +3234,20 @@ function openMobileMeetingAssignment(id,onSaved){
   const editable=meetingAccess('上传资料');
   const people=meetingAssignees();
   const evidenceButton=()=>'';
+  const options={allowExistingTask:false};
   const dialog=document.createElement('dialog');
   dialog.className='pa-task-dialog pa-meeting-dialog pa-mobile-assignment';
   dialog.setAttribute('aria-labelledby','mobileMeetingAssignmentTitle');
   dialog.innerHTML='<header><form method="dialog"><button type="submit">返回录音详情</button></form></header>'+
     '<h2 class="pa-meeting-title" id="mobileMeetingAssignmentTitle">分配待办</h2>'+
     '<div class="pa-task-dialog-content"><div class="pa-mobile-meeting-source"><p>'+safeText(meeting.name)+'</p></div>'+
-    '<div data-meeting-action-list>'+meeting.actionItems.map(item=>meetingActionRow(meeting,item,people,editable,evidenceButton)).join('')+'</div>'+
+    '<div data-meeting-action-list>'+meeting.actionItems.map(item=>meetingActionRow(meeting,item,people,editable,evidenceButton,options)).join('')+'</div>'+
     (editable?'<button class="btn" type="button" data-add-meeting-action>新增待办</button>':'')+
     '<p class="pa-form-error" role="alert" hidden></p></div>'+
     (editable?'<footer class="pa-mobile-assign-footer"><span data-mobile-selection-count aria-live="polite"></span>'+
       '<button type="button" class="btn pri" data-mobile-dispatch>'+
       (meetingDispatchEnabled()?'派发所选待办':'确认所选行动项')+'</button></footer>':'');
-  bindMeetingActionEditor(dialog,meeting,people,evidenceButton);
+  bindMeetingActionEditor(dialog,meeting,people,evidenceButton,options);
   const count=dialog.querySelector('[data-mobile-selection-count]');
   if(count){
     const updateCount=()=>{count.textContent='已选 '+dialog.querySelectorAll('[data-meeting-action]:checked').length+' 项';};
