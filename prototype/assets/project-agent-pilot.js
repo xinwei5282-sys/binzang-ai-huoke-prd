@@ -367,7 +367,7 @@
     return [...new Map(valid).values()];
   }
 
-  function apply(previous, action) {
+  function apply(previous, action, projectCreation) {
     const actor = action.actor;
     requireValue(people[actor], '当前账号无操作权限');
     const state = structuredClone(extendJourney(previous));
@@ -396,15 +396,16 @@
         state.active = true;
         break;
       case 'create-project': {
-        mustManage();
+        requireValue(projectCreation?.allowed ?? manager, '当前账号没有创建项目权限');
+        const assignableMembers = projectCreation?.members || coreMembers;
         const name = requireValue(clean(action.name, 70), '请填写项目名称');
-        const owner = requireValue(coreMembers.find(id => id === action.owner), '请选择项目负责人');
+        const owner = requireValue(assignableMembers.find(id => id === action.owner), '请选择项目负责人');
         const firstTask = requireValue(clean(action.title, 70), '请填写首个任务');
-        const taskOwner = requireValue(coreMembers.find(id => id === action.taskOwner), '请选择任务负责人');
+        const taskOwner = requireValue(assignableMembers.find(id => id === action.taskOwner), '请选择任务负责人');
         const due = requireValue(date(action.due) && action.due >= day && action.due, '请选择有效截止日期');
         const outcome = requireValue(clean(action.outcome), '请填写交付结果');
         const id = nextId(state, 'proj-agent');
-        state.projects.push({ id, name, owner, members: [...coreMembers], created: day });
+        state.projects.push({ id, name, owner, createdBy: actor, members: projectCreation ? [...new Set([actor, owner, taskOwner])] : [...coreMembers], created: day });
         state.tasks.push({ id: nextId(state, 'task'), title: firstTask, owner: taskOwner, outcome, due, baseline: due, project: id, status: 'active', evidence: [], events: [] });
         break;
       }
