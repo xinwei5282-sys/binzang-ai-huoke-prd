@@ -14,7 +14,6 @@ test('primary navigation exposes project workflow alongside existing business ar
   assert.deepEqual(topLevelRoutes, [
     'home',
     'projects',
-    'workhub',
     'brand-planning',
     'marketing-materials',
     'acquisition',

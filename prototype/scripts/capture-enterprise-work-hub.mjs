@@ -136,7 +136,7 @@ if (projectMaterialsEntry.route !== 'workhub' || !projectMaterialsEntry.projects
 await evaluate(`go('home')`);
 
 const homeWorkbench = await evaluate(`(() => {const nav=[...document.querySelectorAll('[data-nav-group="workspace"]>button')].map(button=>button.textContent.trim()),host=document.querySelector('#homeWorkTaskWorkspace'),text=host?.textContent||'',overview=document.querySelector('#workbenchBusinessOverview');return{nav,overview:Boolean(overview),overviewBeforeTasks:Boolean(overview&&host&&overview.compareDocumentPosition(host)&Node.DOCUMENT_POSITION_FOLLOWING),project:text.includes('极光科技增长项目'),calendar:Boolean(host?.querySelector('.work-week-grid')),agendaToggle:Boolean(host?.querySelector('[data-act="work-calendar-view"][data-view="agenda"]')),weekToggle:Boolean(host?.querySelector('[data-act="work-calendar-view"][data-view="week"]')),tasks:text.includes('待办事项'),statusFilters:document.querySelectorAll('#workbenchProgressItems [data-act="filter-work-task-status"]').length,workbench:document.querySelector('#ptitle')?.textContent==='工作台'}})()`);
-if (!homeWorkbench.nav[0]?.startsWith('工作台') || homeWorkbench.nav[1] !== '客户管理' || !homeWorkbench.overview || !homeWorkbench.overviewBeforeTasks || !homeWorkbench.project || !homeWorkbench.calendar || !homeWorkbench.agendaToggle || !homeWorkbench.weekToggle || !homeWorkbench.tasks || homeWorkbench.statusFilters !== 6 || !homeWorkbench.workbench) throw new Error(`home workbench integration audit failed: ${JSON.stringify(homeWorkbench)}`);
+if (!homeWorkbench.nav[0]?.startsWith('工作台') || homeWorkbench.nav[1] !== '项目管理' || !homeWorkbench.overview || !homeWorkbench.overviewBeforeTasks || !homeWorkbench.project || !homeWorkbench.calendar || !homeWorkbench.agendaToggle || !homeWorkbench.weekToggle || !homeWorkbench.tasks || homeWorkbench.statusFilters !== 6 || !homeWorkbench.workbench) throw new Error(`home workbench integration audit failed: ${JSON.stringify(homeWorkbench)}`);
 audits['home-workbench-summary'] = await screenshot('home-workbench-summary');
 
 await evaluate(`go('home');setWorkCalendarView('week')`);
@@ -159,14 +159,15 @@ const homeTaskSync = await evaluate(`(() => {const slot=document.querySelector('
 if (homeTaskSync.route !== 'home' || homeTaskSync.dueAt !== '9月11日 14:00' || !homeTaskSync.rendered) throw new Error(`home task sync audit failed: ${JSON.stringify(homeTaskSync)}`);
 audits['home-task-sync'] = await screenshot('home-task-sync');
 
-await evaluate(`setWorkHubAccount('acct-boss');go('workhub');switchSubview('work-projects');renderWorkHub()`);
+await evaluate(`setWorkHubAccount('acct-boss');go('projects');renderWorkHub()`);
 const projectList = await evaluate(`(() => ({route:document.querySelector('.page.show')?.dataset.p,rows:document.querySelectorAll('#workProjectList .project-list-row, #workProjectList .project-list-table tbody > tr').length,createVisible:document.querySelector('[data-act="create-work-project"]')?.hidden===false}))()`);
-if (projectList.route !== 'workhub' || projectList.rows < 2 || !projectList.createVisible) throw new Error(`project list audit failed: ${JSON.stringify(projectList)}`);
+if (projectList.route !== 'projects' || projectList.rows < 2 || !projectList.createVisible) throw new Error(`project list audit failed: ${JSON.stringify(projectList)}`);
 audits['project-list'] = await screenshot('project-list');
 
 await evaluate(`document.querySelector('[data-act="create-work-project"]')?.click()`);
+await evaluate(`document.querySelector('#modal [name=project-create-type][value=standard]')?.click();document.querySelector('#modal [data-mo]')?.click()`);
 const projectCreate = await evaluate(`(() => ({open:document.querySelector('#mask')?.classList.contains('show'),title:document.querySelector('#modalTitle')?.textContent||'',steps:document.querySelectorAll('[data-project-create-step]').length,name:Boolean(document.querySelector('#newProjectName')),customer:Boolean(document.querySelector('#newProjectCustomer'))}))()`);
-if (!projectCreate.open || !projectCreate.title.includes('创建项目') || projectCreate.steps !== 3 || !projectCreate.name || !projectCreate.customer) throw new Error(`project create audit failed: ${JSON.stringify(projectCreate)}`);
+if (!projectCreate.open || !projectCreate.title.includes('创建项目') || projectCreate.steps !== 3 || !projectCreate.name || projectCreate.customer) throw new Error(`project create audit failed: ${JSON.stringify(projectCreate)}`);
 audits['project-create'] = await screenshot('project-create');
 
 await evaluate(`closeModal();openWorkProject('proj-growth','overview')`);
@@ -211,7 +212,7 @@ audits['project-account-visibility'] = await screenshot('project-account-visibil
 
 await evaluate(`setWorkHubAccount('acct-boss');go('permissions');openSystemRoleEditor('管理员')`);
 const workhubPermissionModule = await evaluate(`(() => {const module=document.querySelector('#modal [data-permission-module="workhub"]');return{route:document.querySelector('.page.show')?.dataset.p,label:module?.textContent||'',actions:module?.querySelectorAll('.permission-child').length||0,checked:module?.querySelectorAll('.permission-child:checked').length||0}})()`);
-if (workhubPermissionModule.route !== 'permissions' || !workhubPermissionModule.label.includes('客户管理') || workhubPermissionModule.actions !== 6 || workhubPermissionModule.checked !== 6) throw new Error(`workhub permission module audit failed: ${JSON.stringify(workhubPermissionModule)}`);
+if (workhubPermissionModule.route !== 'permissions' || !workhubPermissionModule.label.includes('项目管理') || workhubPermissionModule.actions !== 6 || workhubPermissionModule.checked !== 6) throw new Error(`workhub permission module audit failed: ${JSON.stringify(workhubPermissionModule)}`);
 audits['workhub-permission-module'] = await screenshot('workhub-permission-module');
 await evaluate(`closeModal()`);
 

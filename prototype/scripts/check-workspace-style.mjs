@@ -362,6 +362,8 @@ try {
   assert.equal(await evaluate("document.querySelector('#projectPortfolioHeading').hidden"), false);
 
   await click('[data-act=create-work-project]');
+  await click('#modal [name=project-create-type][value=standard]');
+  await click('#modal [data-mo]');
   await checkFonts('创建项目', {
     '#mask.show #modal h4': 'section',
     '#modal .project-create-progress span': 'body',

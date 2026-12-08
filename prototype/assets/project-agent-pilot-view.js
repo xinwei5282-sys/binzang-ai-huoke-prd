@@ -146,7 +146,9 @@
   }
   function act(type, values = {}, account = mobile ? actor : bridge.account()) {
     requireOperation(type, values);
-    const state = demo.apply(read(), { actor: account, type, ...values });
+    const projectCreation = type === 'create-project' && bridge?.canCreateProject ?
+      { allowed: bridge.canCreateProject(account), members: bridge.projectCreationMembers() } : undefined;
+    const state = demo.apply(read(), { actor: account, type, ...values }, projectCreation);
     localStorage.setItem(demo.key, JSON.stringify(state));
     bridge?.sync?.(state);
     return state;
@@ -440,11 +442,15 @@
   function operationalForm(state, action, id, account) {
     const item = demo.forActor(state, account).blockers.find(entry => entry.id === id);
     const task = taskBy(state, item?.task || id);
-    if (action === 'create-project') return form(action, '', input('项目名称', 'name') +
-      select('项目负责人', 'owner', memberOptions(state, pilotId), account) + input('首个任务', 'title') +
-      select('任务负责人', 'taskOwner', memberOptions(state, pilotId), roles.employee) +
-      input('任务截止时间', 'due', demo.shiftDay(day(), 1), 'date', true, day()) +
-      area('交付结果', 'outcome', '', '这个任务交什么，怎样算完成？') + footer('创建项目并派发'));
+    if (action === 'create-project') {
+      const members = bridge?.projectCreationMembers?.();
+      const options = members ? Object.fromEntries(members.map(id => [id, person(id)])) : memberOptions(state, pilotId);
+      return form(action, '', input('项目名称', 'name') +
+        select('项目负责人', 'owner', options, account) + input('首个任务', 'title') +
+        select('任务负责人', 'taskOwner', options, roles.employee) +
+        input('任务截止时间', 'due', demo.shiftDay(day(), 1), 'date', true, day()) +
+        area('交付结果', 'outcome', '', '这个任务交什么，怎样算完成？') + footer('创建项目并派发'));
+    }
     if (action === 'send-brief') return form(action, '', area('汇报内容', 'note', briefText(state, account)) + footer('确认并上报'));
     if (action === 'publish-project-brief') {
       const brief = demo.projectBrief(state, account, id, reportPeriod || demo.briefPeriod());
@@ -2339,6 +2345,10 @@
     const drawer = document.querySelector('#projectAgentDrawer');
     const state = read();
     const account = bridge.account();
+    if (action === 'create-project' && !(bridge.canCreateProject?.(account) ?? manager(account))) {
+      bridge.notify?.('当前账号没有创建项目权限', 'warn');
+      return;
+    }
     const view = demo.forActor(state, account);
     const item = view.blockers.find(entry => entry.id === id);
     const task = view.tasks.find(entry => entry.id === id);
@@ -2634,7 +2644,7 @@
         act(action, { id });
         openDesk('deliverable', id);
       }
-      else if (action === 'desk-create') openDesk('create-project');
+      else if (action === 'desk-create') bridge.openProjectCreation();
       else if (action === 'desk-brief') openDesk('send-brief');
       else if (action === 'close-desk') { document.querySelector('#projectAgentDrawer').close(); desktopDetail = null; }
       else if (action === 'accept-task') {

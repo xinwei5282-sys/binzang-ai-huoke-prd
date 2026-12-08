@@ -11,11 +11,11 @@ test('prototype presents the general enterprise AI operating brain', () => {
   assert.match(html, /中小企业经营知识与内容执行平台/);
 });
 
-test('customer navigation includes project management as a business entry', () => {
-  const entries = ['工作台', '项目管理', '客户管理', '品牌与经营', '营销物料', 'AI 获客', '企业大脑', '设置'];
-  assert.equal((nav.match(/<button type="button" data-v=/g) || []).length, 8);
+test('merchant navigation includes project management as a business entry', () => {
+  const entries = ['工作台', '项目管理', '品牌与经营', '营销物料', 'AI 获客', '企业大脑', '设置'];
+  assert.equal((nav.match(/<button type="button" data-v=/g) || []).length, 7);
   for (const entry of entries) assert.match(nav, new RegExp(`>${entry}(?:<|$)`));
-  for (const removed of ['企业档案', '成果中心', '作品库', '本地工作台']) assert.doesNotMatch(nav, new RegExp(`>${removed}<`));
+  for (const removed of ['客户管理', '企业档案', '成果中心', '作品库', '本地工作台']) assert.doesNotMatch(nav, new RegExp(`>${removed}<`));
   for (const removedGroup of ['经营', '增长', '资产与管理']) assert.doesNotMatch(nav, new RegExp(`<div class="grp">${removedGroup}<\/div>`));
 });
 

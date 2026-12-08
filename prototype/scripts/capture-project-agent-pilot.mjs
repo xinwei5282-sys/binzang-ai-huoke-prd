@@ -630,6 +630,8 @@ try {
 
   step = '主管创建轻量项目';
   await click('[data-p=projects].show [data-act=create-work-project]');
+  await click('#modal [name=project-create-type][value=lightweight]');
+  await click('#modal [data-mo]');
   await fill(drawer + '[name=name]', '内部试点项目二');
   await waitFor(drawer + '#pagePrdTrigger[data-page-prd-route="work-project-create"]');
   await click(drawer + '#pagePrdTrigger');
